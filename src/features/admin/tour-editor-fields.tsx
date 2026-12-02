@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { RichTextEditor } from "./rich-text/rich-text-editor";
 import { ImageField, type UploadedImage } from "./image-picker";
 import { MoneyTextInput } from "./money-input";
 import type { TourIssue } from "@/domain/tour-rules";
@@ -128,6 +129,8 @@ export function TextField({
   type = "text",
   disabled = false,
   rows = 3,
+  rich = false,
+  onUploadImage,
 }: {
   path: string;
   label: string;
@@ -143,6 +146,9 @@ export function TextField({
   type?: string;
   disabled?: boolean;
   rows?: number;
+  /** Use the rich text editor instead of a plain textarea. */
+  rich?: boolean;
+  onUploadImage?: (file: File) => Promise<{ src: string }>;
 }) {
   const id = fieldId(path);
   const describedBy =
@@ -174,12 +180,25 @@ export function TextField({
       }
     >
       {multiline ? (
-        <textarea
-          {...common}
-          rows={rows}
-          maxLength={maxLength}
-          onChange={(event) => onChange(event.target.value)}
-        />
+        rich ? (
+          <RichTextEditor
+            id={id}
+            label={label}
+            value={value}
+            disabled={disabled}
+            error={Boolean(error)}
+            describedBy={describedBy}
+            onUploadImage={onUploadImage}
+            onChange={onChange}
+          />
+        ) : (
+          <textarea
+            {...common}
+            rows={rows}
+            maxLength={maxLength}
+            onChange={(event) => onChange(event.target.value)}
+          />
+        )
       ) : (
         <input
           {...common}
@@ -312,6 +331,8 @@ export function StringListEditor({
   addLabel,
   itemLabel = "mục",
   emptyText,
+  rich = false,
+  onUploadImage,
 }: {
   idPrefix: string;
   label: string;
@@ -326,6 +347,9 @@ export function StringListEditor({
   addLabel?: string;
   itemLabel?: string;
   emptyText?: string;
+  /** Use the inline rich text toolbar for each row. */
+  rich?: boolean;
+  onUploadImage?: (file: File) => Promise<{ src: string }>;
 }) {
   return (
     <div className={`adm-tour-list${error ? " adm-field--invalid" : ""}`}>
@@ -345,22 +369,40 @@ export function StringListEditor({
           <div className="adm-list-row" key={`${idPrefix}-${index}`}>
             <div className="adm-list-main">
               {multiline ? (
-                <textarea
-                  id={id}
-                  rows={2}
-                  value={item}
-                  placeholder={placeholder}
-                  aria-invalid={itemError ? true : undefined}
-                  data-tour-error={itemError ? "true" : undefined}
-                  onBlur={() => onBlurPath?.(path)}
-                  onChange={(event) =>
-                    onChange(
-                      values.map((current, i) =>
-                        i === index ? event.target.value : current,
-                      ),
-                    )
-                  }
-                />
+                rich ? (
+                  <RichTextEditor
+                    id={id}
+                    label={`${label} ${index + 1}`}
+                    value={item}
+                    variant="inline"
+                    tabs={false}
+                    onUploadImage={onUploadImage}
+                    onChange={(next) =>
+                      onChange(
+                        values.map((current, i) =>
+                          i === index ? next : current,
+                        ),
+                      )
+                    }
+                  />
+                ) : (
+                  <textarea
+                    id={id}
+                    rows={2}
+                    value={item}
+                    placeholder={placeholder}
+                    aria-invalid={itemError ? true : undefined}
+                    data-tour-error={itemError ? "true" : undefined}
+                    onBlur={() => onBlurPath?.(path)}
+                    onChange={(event) =>
+                      onChange(
+                        values.map((current, i) =>
+                          i === index ? event.target.value : current,
+                        ),
+                      )
+                    }
+                  />
+                )
               ) : (
                 <input
                   id={id}

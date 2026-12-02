@@ -4555,6 +4555,7 @@ export function Dashboard({
                         locked={selected.revision > 0}
                         references={references}
                         onUploadImage={uploadImage}
+                        rich
                         onChange={(value) => {
                           const next = value as Record<string, EditorValue>;
                           setSelected((current) =>
@@ -5037,6 +5038,7 @@ export function Dashboard({
                   locked={selected.revision > 0}
                   slugEditable={isPlaceholderSlug(selected.data.slug)}
                   onUploadImage={uploadImage}
+                  rich={tab === "articles"}
                   onChange={(data) => {
                     const next = data as Record<string, EditorValue>;
                     setSelected({

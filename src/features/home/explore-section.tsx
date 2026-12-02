@@ -10,7 +10,7 @@ import { MaskedHeading } from "@/components/motion/word-reveal";
 import { DepthItem, DepthStage } from "@/components/motion/depth-stage";
 import { TiltCard } from "@/components/motion/tilt-card";
 import { AssetImage } from "@/components/ui/asset-image";
-import { MultilineText } from "@/components/ui/multiline-text";
+import { RichTextContent } from "@/components/rich-text/rich-text-content";
 import type { Locale } from "@/i18n/config";
 import { landingSections } from "@/server/cms/store";
 import { localizePath } from "@/i18n/routing";
@@ -56,7 +56,7 @@ export function ExploreSection({ locale }: { locale: Locale }) {
               ]}
             />
           </div>
-          <MultilineText as="p" text={copy.body} />
+          <RichTextContent as="p" text={copy.body} />
         </RevealGroup>
         <DepthStage className="destination-editorial" count={destinations.length}>
           {destinations.map((destination, index) => (
@@ -82,7 +82,7 @@ export function ExploreSection({ locale }: { locale: Locale }) {
                       0{index + 1} / {en ? "DISCOVER" : "KHÁM PHÁ"}
                     </span>
                     <h3>{destination.name}</h3>
-                    <MultilineText as="p" text={destination.summary} />
+                    <RichTextContent as="p" text={destination.summary} />
                     <span className="destination-arrow" aria-hidden="true">
                       ↗
                     </span>
@@ -93,7 +93,7 @@ export function ExploreSection({ locale }: { locale: Locale }) {
           ))}
         </DepthStage>
         <div className="journal-footnote">
-          <MultilineText as="span" text={copy.footnote} />
+          <RichTextContent as="div" text={copy.footnote} />
           <Link href={localizePath(locale, "/tour-quy-nhon-phu-yen")}>
             {en
               ? "Explore Quy Nhon – Phu Yen"

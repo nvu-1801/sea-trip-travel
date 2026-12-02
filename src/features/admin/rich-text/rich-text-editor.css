@@ -1,0 +1,252 @@
+/**
+ * Studio rich text editor.
+ *
+ * Only the admin bundle loads this file. Public pages render stored HTML with
+ * the shared `.rich-text` typography in globals.css, so the editor and the site
+ * cannot drift apart.
+ */
+.rte {
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  overflow: hidden;
+}
+
+.rte:focus-within {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 16%, transparent);
+}
+
+.rte[data-invalid="true"] {
+  border-color: var(--color-danger);
+}
+
+.rte[data-disabled="true"] {
+  opacity: 0.7;
+}
+
+.rte-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 6px 8px 0;
+  background: var(--color-surface-muted);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.rte-tab {
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  padding: 6px 12px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-foreground-muted);
+  background: transparent;
+  cursor: pointer;
+}
+
+.rte-tab[aria-pressed="true"] {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+  color: var(--color-foreground);
+  margin-bottom: -1px;
+}
+
+.rte-tab:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.rte-toolbar {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.rte-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-right: 6px;
+  margin-right: 2px;
+  border-right: 1px solid var(--color-border);
+}
+
+.rte-group:last-of-type,
+.rte-group--end {
+  border-right: none;
+  margin-left: auto;
+}
+
+.rte-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: var(--color-foreground-muted);
+  background: transparent;
+  cursor: pointer;
+}
+
+.rte-btn:hover:not(:disabled) {
+  background: var(--color-surface-muted);
+  color: var(--color-foreground);
+}
+
+.rte-btn[aria-pressed="true"] {
+  background: var(--color-primary-soft);
+  border-color: var(--color-brand-200);
+  color: var(--color-primary-strong);
+}
+
+.rte-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.rte-select {
+  height: 30px;
+  max-width: 128px;
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  background: var(--color-surface);
+  color: var(--color-foreground);
+  font-size: 0.8125rem;
+  padding: 0 6px;
+}
+
+.rte-select--size {
+  max-width: 104px;
+}
+
+.rte-text-btn {
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  background: var(--color-surface);
+  color: var(--color-foreground-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+.rte-text-btn:hover {
+  color: var(--color-foreground);
+}
+
+.rte-primary-btn {
+  border: 1px solid var(--color-primary-strong);
+  border-radius: 7px;
+  background: var(--color-primary-strong);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 5px 12px;
+  cursor: pointer;
+}
+
+.rte-primary-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.rte-body {
+  padding: 12px 14px;
+  cursor: text;
+}
+
+.rte-body[data-mode="preview"] {
+  background: var(--color-surface-muted);
+  cursor: default;
+}
+
+.rte-loading {
+  font-size: 0.8125rem;
+  color: var(--color-foreground-subtle);
+}
+
+.rte-html {
+  display: block;
+  width: 100%;
+  min-height: 220px;
+  border: 0;
+  padding: 12px 14px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--color-foreground);
+  background: var(--color-surface);
+  resize: vertical;
+}
+
+.rte-html:focus {
+  outline: none;
+}
+
+/* Editor writing surface: same typography as the public renderer. */
+.rte-body .ProseMirror {
+  min-height: 120px;
+  outline: none;
+}
+
+.rte-body .ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--color-foreground-subtle);
+  pointer-events: none;
+}
+
+.rte-body .ProseMirror-selectednode {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.rte-panel {
+  flex-basis: 100%;
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface-muted);
+}
+
+.rte-panel-label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-foreground-muted);
+}
+
+.rte-panel-label input {
+  height: 34px;
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  padding: 0 8px;
+  font-size: 0.8125rem;
+  background: var(--color-surface);
+  color: var(--color-foreground);
+}
+
+.rte-panel-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.rte-panel-notice {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--color-danger);
+}

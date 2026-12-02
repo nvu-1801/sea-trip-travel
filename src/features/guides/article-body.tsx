@@ -1,6 +1,6 @@
 import type { ArticleBlock } from "@/domain/article";
 import { AssetImage } from "@/components/ui/asset-image";
-import { MultilineText } from "@/components/ui/multiline-text";
+import { RichTextContent } from "@/components/rich-text/rich-text-content";
 import { AlertIcon, InfoIcon, TipIcon } from "@/components/ui/icons";
 
 /**
@@ -23,7 +23,7 @@ export function ArticleBody({ blocks }: { blocks: readonly ArticleBlock[] }) {
 function ArticleBlockView({ block }: { block: ArticleBlock }) {
   switch (block.type) {
     case "paragraph":
-      return <MultilineText as="p" text={block.text} />;
+      return <RichTextContent as="p" text={block.text} />;
 
     case "heading":
       return block.level === 2 ? (
@@ -36,13 +36,13 @@ function ArticleBlockView({ block }: { block: ArticleBlock }) {
       return block.ordered ? (
         <ol>
           {block.items.map((item) => (
-            <MultilineText as="li" key={item} text={item} />
+            <RichTextContent as="li" key={item} text={item} />
           ))}
         </ol>
       ) : (
         <ul>
           {block.items.map((item) => (
-            <MultilineText as="li" key={item} text={item} />
+            <RichTextContent as="li" key={item} text={item} />
           ))}
         </ul>
       );
@@ -50,7 +50,7 @@ function ArticleBlockView({ block }: { block: ArticleBlock }) {
     case "quote":
       return (
         <blockquote>
-          <MultilineText as="span" text={block.text} />
+          <RichTextContent as="div" text={block.text} />
           {block.cite ? <cite className="mt-2 block text-sm not-italic">— {block.cite}</cite> : null}
         </blockquote>
       );
@@ -75,9 +75,9 @@ function ArticleBlockView({ block }: { block: ArticleBlock }) {
           <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${iconClass}`} />
           <div className="text-[0.9375rem] leading-relaxed text-foreground">
             {block.title ? (
-              <MultilineText as="p" className="font-bold" text={block.title} />
+              <RichTextContent as="p" className="font-bold" text={block.title} />
             ) : null}
-            <MultilineText
+            <RichTextContent
               as="p"
               className={block.title ? "mt-1" : undefined}
               text={block.text}
@@ -98,7 +98,7 @@ function ArticleBlockView({ block }: { block: ArticleBlock }) {
             markPlaceholder
           />
           {block.caption ? (
-            <MultilineText
+            <RichTextContent
               as="figcaption"
               className="mt-2 text-center text-sm text-foreground-muted"
               text={block.caption}

@@ -1,6 +1,8 @@
 "use client";
 import { useId } from "react";
 import { isMultilineField } from "@/lib/multiline";
+import { isRichTextField, richVariantFor } from "@/lib/rich-text/fields";
+import { RichTextEditor } from "./rich-text/rich-text-editor";
 import { AdmMultiSelect, AdmSelect } from "./ui-select";
 import { ImageField, type UploadedImage } from "./image-picker";
 import { MoneyTextInput } from "./money-input";
@@ -218,6 +220,7 @@ export function Editor({
   slugEditable = false,
   references = {},
   onUploadImage,
+  rich = false,
 }: {
   value: Value;
   onChange: (value: Value) => void;
@@ -230,6 +233,12 @@ export function Editor({
   slugEditable?: boolean;
   references?: ReferenceOptions;
   onUploadImage?: (file: File) => Promise<UploadedImage>;
+  /**
+   * Opt in to the rich text editor for long-form fields. Only the field names
+   * in RICH_TEXT_FIELD_NAMES are upgraded; metadata and short copy keep their
+   * plain input.
+   */
+  rich?: boolean;
 }) {
   const id = useId();
   const title = labels[name] ?? name;
@@ -396,6 +405,7 @@ export function Editor({
               name={typeof item === "object" ? "" : name}
               references={references}
               onUploadImage={onUploadImage}
+              rich={rich}
               onChange={(next) =>
                 onChange(value.map((old, i) => (i === index ? next : old)))
               }
@@ -418,7 +428,9 @@ export function Editor({
         </button>
       </fieldset>
     );
-  if (typeof value === "object")
+  if (typeof value === "object") {
+    // A heading block keeps a single line: heading text is never rich HTML.
+    const headingBlock = value.type === "heading";
     return (
       <div className="adm-object">
         {typeof value.alt === "string" && (
@@ -486,6 +498,7 @@ export function Editor({
                     name={key}
                     references={references}
                     onUploadImage={onUploadImage}
+                    rich={rich}
                     onChange={(next) => onChange({ ...value, [key]: next })}
                   />
                 </fieldset>
@@ -502,6 +515,7 @@ export function Editor({
                     name={key}
                     references={references}
                     onUploadImage={onUploadImage}
+                    rich={rich && key !== "seo"}
                     onChange={(next) => onChange({ ...value, [key]: next })}
                   />
                 </details>
@@ -511,6 +525,11 @@ export function Editor({
                   name={key}
                   references={references}
                   onUploadImage={onUploadImage}
+                  rich={
+                    rich &&
+                    key !== "seo" &&
+                    !(headingBlock && key === "text")
+                  }
                   locked={
                     key === "id" || key === "updatedAt"
                       ? locked
@@ -525,6 +544,7 @@ export function Editor({
           ))}
       </div>
     );
+  }
   if (typeof value === "boolean")
     return (
       <label className="adm-toggle">
@@ -556,14 +576,25 @@ export function Editor({
             onChange={(e) => onChange(Number(e.target.value))}
           />
         )
-      ) : typeof value === "string" &&
-        isMultilineField(name, value) ? (
-        <textarea
-          id={id}
-          value={value}
-          rows={3}
-          onChange={(e) => onChange(e.target.value)}
-        />
+      ) : typeof value === "string" && isMultilineField(name, value) ? (
+        rich && isRichTextField(name) ? (
+          <RichTextEditor
+            id={id}
+            label={title}
+            value={value}
+            variant={richVariantFor(name)}
+            disabled={locked}
+            onUploadImage={onUploadImage}
+            onChange={(next) => onChange(next)}
+          />
+        ) : (
+          <textarea
+            id={id}
+            value={value}
+            rows={3}
+            onChange={(e) => onChange(e.target.value)}
+          />
+        )
       ) : (
         <input
           id={id}

@@ -457,13 +457,16 @@ async function main() {
       (await preview.locator("h1").innerText()).includes("Demo Quy Nhơn"),
     );
     await preview.close();
-    const highlights = page.getByLabel("Điểm nổi bật");
+    const highlightField = page.getByLabel("Điểm nổi bật", { exact: true });
+    const highlights = highlightField.locator(".ProseMirror").first();
     await highlights.fill("Gần biển");
     await highlights.press("End");
     await highlights.press("Enter");
-    await highlights.pressSequentially("Có hồ bơi");
+    await page.keyboard.type("Có hồ bơi");
+    const highlightText = await highlights.innerText();
     check("hotel highlights preserve a second line while typing",
-      (await highlights.inputValue()) === "Gần biển\nCó hồ bơi");
+      /Gần biển\s*\n+\s*Có hồ bơi/.test(highlightText),
+      JSON.stringify(highlightText));
 
     await page.locator(".stt-hotel-tab", { hasText: "Hạng phòng" }).click();
     await page.getByRole("button", { name: "Sửa hạng phòng", exact: true }).first().click();

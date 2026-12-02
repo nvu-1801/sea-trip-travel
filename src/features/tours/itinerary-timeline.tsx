@@ -1,7 +1,7 @@
 import type { ItineraryDay } from "@/domain/tour";
 import { Badge } from "@/components/ui/badge";
 import { MapPinIcon } from "@/components/ui/icons";
-import { MultilineText } from "@/components/ui/multiline-text";
+import { RichTextContent } from "@/components/rich-text/rich-text-content";
 import type { Locale } from "@/i18n/config";
 import { format, getMessages } from "@/i18n/server";
 
@@ -70,7 +70,7 @@ export function ItineraryTimeline({
                     +
                   </span>
                   {day.accommodation ? (
-                    <MultilineText
+                    <RichTextContent
                       as="span"
                       className="text-xs font-medium text-foreground-subtle"
                       text={day.accommodation}
@@ -80,7 +80,7 @@ export function ItineraryTimeline({
               </summary>
               <div className="mt-5 flex flex-col gap-4 border-t border-border pt-5">
                 {day.summary ? (
-                  <MultilineText
+                  <RichTextContent
                     as="p"
                     className="text-[0.9375rem] leading-relaxed text-foreground-muted"
                     text={day.summary}
@@ -98,7 +98,7 @@ export function ItineraryTimeline({
                           aria-hidden="true"
                           className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-400"
                         />
-                        <MultilineText as="span" text={activity} />
+                        <RichTextContent as="div" text={activity} />
                       </li>
                     ))}
                   </ul>
