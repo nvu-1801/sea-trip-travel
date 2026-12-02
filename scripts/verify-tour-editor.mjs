@@ -344,7 +344,7 @@ try {
     saved.find((r) => r.id === editedTour.id).data.title ===
       "Tour thử lưu nháp từ thanh bám cuộn",
   );
-  await page.getByRole("button", { name: /Danh sách/ }).click();
+  await page.getByRole("button", { name: "← Danh sách", exact: true }).click();
   await page
     .getByRole("button", { name: /Chỉnh sửa/ })
     .first()

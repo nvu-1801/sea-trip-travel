@@ -12,10 +12,11 @@ import {
   hasPublishedPrice,
 } from "@/lib/format";
 import { absoluteUrl, buildMetadata } from "@/lib/seo";
+import { richTextToPlain } from "@/lib/rich-text/format";
 import { breadcrumbJsonLd, touristTripJsonLd } from "@/lib/json-ld";
 import { Breadcrumbs, type Crumb } from "@/components/layout/breadcrumbs";
 import { Container, Section, SectionHeading } from "@/components/ui/layout";
-import { MultilineText } from "@/components/ui/multiline-text";
+import { RichTextContent } from "@/components/rich-text/rich-text-content";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Reveal } from "@/components/ui/reveal";
 import { ButtonLink } from "@/components/ui/button";
@@ -154,7 +155,7 @@ export function TourDetailContent({
               destinations,
               itinerary: tour.itinerary.map((day) => ({
                 title: day.title,
-                summary: day.summary,
+                summary: day.summary ? richTextToPlain(day.summary) : day.summary,
               })),
               price: tour.priceFrom,
               image: cover,
@@ -211,7 +212,7 @@ export function TourDetailContent({
                   {tour.title}
                 </h1>
 
-                <MultilineText
+                <RichTextContent
                   as="p"
                   className="text-[1.0625rem] leading-relaxed text-foreground-muted"
                   text={tour.summary}
@@ -379,7 +380,7 @@ export function TourDetailContent({
                 <div className="mt-6 flex flex-col gap-4">
                   {tour.overview.length > 0 ? (
                     tour.overview.map((paragraph) => (
-                      <MultilineText
+                      <RichTextContent
                         as="p"
                         key={paragraph}
                         className="text-[1.0625rem] leading-relaxed text-foreground-muted"

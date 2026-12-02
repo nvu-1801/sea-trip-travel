@@ -20,6 +20,7 @@ import {
   numberOf,
   text,
 } from "./hotel-form";
+import { RichTextEditor } from "./rich-text/rich-text-editor";
 
 /**
  * Hotel editor: content, gallery, rooms, price/availability and tour links.
@@ -462,9 +463,10 @@ export function HotelEditor({
           </Field>
           <LinesField
             label="Bài giới thiệu" error={fieldIssue(issues, "description")}
-            hint="Mỗi dòng là một đoạn văn."
+            hint="Mỗi đoạn là một khối nội dung."
             value={Array.isArray(draft.description) ? (draft.description as string[]) : []}
             onChange={(value) => set("description", value)}
+            rich
           />
           <LinesField
             label="Điểm nổi bật" error={fieldIssue(issues, "highlights")}
@@ -472,6 +474,7 @@ export function HotelEditor({
             value={Array.isArray(draft.highlights) ? (draft.highlights as string[]) : []}
             onChange={(value) => set("highlights", value)}
             rows={3}
+            rich
           />
           <ChipsField
             label="Tiện ích" error={fieldIssue(issues, "amenities")}
@@ -485,6 +488,7 @@ export function HotelEditor({
             value={Array.isArray(draft.policies) ? (draft.policies as string[]) : []}
             onChange={(value) => set("policies", value)}
             rows={3}
+            rich
           />
 
           <details className="stt-hotel-localization">
@@ -1051,11 +1055,10 @@ function RoomRow({
             </Field>
           </div>
           <Field label="Mô tả" error={fieldIssue(roomIssues, "description")}>
-            <textarea
-              rows={3}
+            <RichTextEditor
               value={draft.description ?? ""}
-              maxLength={2000}
-              onChange={(event) => set("description", event.target.value || undefined)}
+              label="Mô tả phòng"
+              onChange={(next) => set("description", next || undefined)}
             />
           </Field>
           <ChipsField

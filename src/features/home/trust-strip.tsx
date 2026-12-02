@@ -1,5 +1,5 @@
 import { Container } from "@/components/ui/layout";
-import { MultilineText } from "@/components/ui/multiline-text";
+import { RichTextContent } from "@/components/rich-text/rich-text-content";
 import { RevealGroup } from "@/components/ui/reveal";
 import {
   CalendarIcon,
@@ -111,7 +111,7 @@ export function TrustStrip({ locale }: { locale: Locale }) {
                 <span className="block font-bold text-foreground">
                   {item.title}
                 </span>
-                <MultilineText
+                <RichTextContent
                   as="span"
                   className="mt-0.5 block text-sm leading-relaxed text-foreground-muted"
                   text={item.body}

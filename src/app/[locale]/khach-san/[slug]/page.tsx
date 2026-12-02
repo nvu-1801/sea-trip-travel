@@ -1,7 +1,7 @@
 import { HotelRoomFacts } from "@/features/hotels/hotel-room-facts";
 import { HotelRoomDate } from "@/features/hotels/hotel-room-date";
 import { Input } from "@/components/ui/form-controls";
-import { MultilineText } from "@/components/ui/multiline-text";
+import { RichTextContent } from "@/components/rich-text/rich-text-content";
 import { MAX_NIGHTS_PER_STAY, stayDates } from "@/domain/hotel-pricing";
 import type { Metadata } from "next";
 import { HotelRoomRequest } from "@/features/hotels/hotel-room-request";
@@ -256,7 +256,7 @@ export default async function HotelDetailPage({
               lines={[{ text: detail.name }]}
               className="stt-hotel-hero-lux-title"
             />
-            <MultilineText
+            <RichTextContent
               as="p"
               className="stt-hotel-hero-lux-lead"
               text={detail.address}
@@ -313,16 +313,16 @@ export default async function HotelDetailPage({
                 <div className="stt-hotel-overview">
                   <div className="stt-hotel-prose">
                     {detail.summary ? (
-                      <MultilineText as="p" text={detail.summary} />
+                      <RichTextContent as="p" text={detail.summary} />
                     ) : null}
                     {overview.map((paragraph) => (
-                      <MultilineText as="p" key={paragraph} text={paragraph} />
+                      <RichTextContent as="p" key={paragraph} text={paragraph} />
                     ))}
                   </div>
                   {detail.highlights.length > 0 ? (
                     <ul className="stt-hotel-highlights">
                       {detail.highlights.map((item) => (
-                        <MultilineText as="li" key={item} text={item} />
+                        <RichTextContent as="li" key={item} text={item} />
                       ))}
                     </ul>
                   ) : null}
@@ -336,7 +336,7 @@ export default async function HotelDetailPage({
               <Reveal>
                 <SectionHeading title={t.location} />
                 <div className="stt-hotel-location">
-                  <MultilineText
+                  <RichTextContent
                     as="p"
                     className="stt-hotel-location-address"
                     text={detail.address}
@@ -455,7 +455,7 @@ export default async function HotelDetailPage({
                           </small>
                         ) : null}
                         {room.description ? (
-                          <MultilineText as="p" text={room.description} />
+                          <RichTextContent as="p" text={room.description} />
                         ) : null}
                         {room.amenities.length > 0 ? (
                           <ul className="stt-hotel-tags">
@@ -520,7 +520,7 @@ export default async function HotelDetailPage({
                 <SectionHeading title={t.policies} />
                 <ul className="stt-hotel-policies">
                   {detail.policies.map((policy) => (
-                    <MultilineText as="li" key={policy} text={policy} />
+                    <RichTextContent as="li" key={policy} text={policy} />
                   ))}
                 </ul>
               </Reveal>

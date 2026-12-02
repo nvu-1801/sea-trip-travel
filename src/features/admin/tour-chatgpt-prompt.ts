@@ -8,6 +8,8 @@
  * the form without re-reading a wall of prose.
  */
 
+import { richTextToPlain } from "@/lib/rich-text/format";
+
 export type TourChatGptFocus =
   | "overview"
   | "highlights"
@@ -117,7 +119,9 @@ function list(value: unknown): unknown[] {
 function strings(value: unknown): string[] {
   return list(value)
     .map((item) => text(item))
-    .filter((item) => item.length > 0);
+    .filter((item) => item.length > 0)
+    // Rich values are sent to the model as text, without editor markup.
+    .map((item) => richTextToPlain(item));
 }
 
 function num(value: unknown): number {

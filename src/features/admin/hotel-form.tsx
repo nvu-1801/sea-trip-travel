@@ -3,6 +3,7 @@
 import { cloneElement, isValidElement, useId, useState, type ReactElement, type ReactNode } from "react";
 import type { ImageAsset } from "@/domain/common";
 import { ImageField } from "./image-picker";
+import { RichTextEditor } from "./rich-text/rich-text-editor";
 import { AdminIcon } from "./admin-icons";
 
 /** Small form primitives shared by the hotel editor and its room rows. */
@@ -108,6 +109,7 @@ export function LinesField({
   rows = 4,
   placeholder,
   onChange,
+  rich = false,
 }: {
   label: string;
   hint?: string;
@@ -116,9 +118,56 @@ export function LinesField({
   error?: string;
   placeholder?: string;
   onChange: (value: string[]) => void;
+  /** One editor per paragraph instead of a plain line list. */
+  rich?: boolean;
 }) {
   const [raw, setRaw] = useState(() => textLines(value));
+  const fieldId = useId();
   const displayed = textLines(toLines(raw)) === textLines(value) ? raw : textLines(value);
+  if (rich) {
+    return (
+      <Field label={label} hint={hint} error={error}>
+        <div className="adm-list-stack">
+          {value.map((item, index) => (
+            <div className="adm-list-row" key={`${fieldId}-${index}`}>
+              <div className="adm-list-main">
+                <RichTextEditor
+                  id={`${fieldId}-${index}`}
+                  label={`${label} ${index + 1}`}
+                  value={item}
+                  variant="inline"
+                  tabs={false}
+                  onChange={(next) =>
+                    onChange(
+                      value.map((current, i) => (i === index ? next : current)),
+                    )
+                  }
+                />
+              </div>
+              <div className="adm-list-actions">
+                <button
+                  type="button"
+                  className="adm-danger"
+                  aria-label={`Xoá ${label} ${index + 1}`}
+                  title="Xoá"
+                  onClick={() => onChange(value.filter((_, i) => i !== index))}
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+          ))}
+          <button
+            type="button"
+            className="adm-add-row"
+            onClick={() => onChange([...value, ""])}
+          >
+            + Thêm {label.toLowerCase()}
+          </button>
+        </div>
+      </Field>
+    );
+  }
   return (
     <Field label={label} hint={hint} error={error}>
       <textarea

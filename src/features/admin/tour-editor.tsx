@@ -667,7 +667,7 @@ export const TourEditor = forwardRef<
             rows={2}
             maxLength={220}
             error={showError("summary")}
-            hint="Dùng trên thẻ tour, mô tả tìm kiếm và phần đầu trang chi tiết."
+            hint="Dùng trên thẻ tour, mô tả tìm kiếm và phần đầu trang chi tiết. Giới hạn 220 ký tự nên trường này giữ dạng văn bản thuần."
             onBlur={() => markTouched("summary")}
             onChange={(next) => update({ summary: next })}
           />
@@ -805,6 +805,8 @@ export const TourEditor = forwardRef<
                   label="Ghi chú giá (tuỳ chọn)"
                   value={textOf(data.priceNote)}
                   multiline
+                  rich
+                  onUploadImage={onUploadImage}
                   rows={2}
                   hint="Ví dụ: giá đã gồm VAT, chưa gồm vé tham quan…"
                   onBlur={() => markTouched("priceNote")}
@@ -828,6 +830,8 @@ export const TourEditor = forwardRef<
                   label="Ghi chú giá (tuỳ chọn)"
                   value={textOf(data.priceNote)}
                   multiline
+                  rich
+                  onUploadImage={onUploadImage}
                   rows={2}
                   hint="Ví dụ: giá đã gồm VAT, chưa gồm vé tham quan…"
                   onBlur={() => markTouched("priceNote")}
@@ -929,6 +933,8 @@ export const TourEditor = forwardRef<
             label="Đoạn giới thiệu"
             hint="Mỗi đoạn là một dòng. Đoạn đầu nên nêu điểm khác biệt của tour."
             values={overview}
+            rich
+            onUploadImage={onUploadImage}
             itemLabel="đoạn"
             addLabel="Thêm đoạn"
             errorFor={(index) => showError(`overview.${index}`)}
@@ -950,6 +956,8 @@ export const TourEditor = forwardRef<
             label="Điểm nổi bật"
             hint="Nên có 3–6 ý, mỗi ý một câu ngắn. 3 ý đầu cũng xuất hiện trên thẻ tour."
             values={highlights}
+            rich
+            onUploadImage={onUploadImage}
             itemLabel="điểm nổi bật"
             addLabel="Thêm điểm nổi bật"
             errorFor={(index) => showError(`highlights.${index}`)}
@@ -1065,6 +1073,8 @@ export const TourEditor = forwardRef<
                 label="Tóm tắt ngày (tuỳ chọn)"
                 value={textOf(day.summary)}
                 multiline
+                rich
+                onUploadImage={onUploadImage}
                 rows={2}
                 onBlur={() => markTouched(`itinerary.${index}.summary`)}
                 onChange={(next) => updateDay(index, { summary: next })}
@@ -1081,6 +1091,8 @@ export const TourEditor = forwardRef<
                 label="Hoạt động trong ngày"
                 values={stringsOf(day.activities)}
                 multiline
+                rich
+                onUploadImage={onUploadImage}
                 itemLabel="hoạt động"
                 addLabel="Thêm hoạt động"
                 errorFor={(item) =>
@@ -1364,6 +1376,8 @@ export const TourEditor = forwardRef<
               idPrefix="included"
               label="Đã bao gồm"
               values={included}
+              rich
+              onUploadImage={onUploadImage}
               itemLabel="dịch vụ"
               addLabel="Thêm dịch vụ đã gồm"
               errorFor={(index) => showError(`included.${index}`)}
@@ -1374,6 +1388,8 @@ export const TourEditor = forwardRef<
               idPrefix="excluded"
               label="Không bao gồm"
               values={excluded}
+              rich
+              onUploadImage={onUploadImage}
               itemLabel="dịch vụ"
               addLabel="Thêm dịch vụ không gồm"
               errorFor={(index) => showError(`excluded.${index}`)}
@@ -1396,6 +1412,8 @@ export const TourEditor = forwardRef<
               idPrefix="notes"
               label="Lưu ý cho khách"
               values={notes}
+              rich
+              onUploadImage={onUploadImage}
               itemLabel="lưu ý"
               addLabel="Thêm lưu ý"
               errorFor={(index) => showError(`notes.${index}`)}
@@ -1407,6 +1425,8 @@ export const TourEditor = forwardRef<
               label="Chính sách huỷ / thanh toán"
               hint="Chỉ hiển thị khi có nội dung đã được xác minh."
               values={policies}
+              rich
+              onUploadImage={onUploadImage}
               itemLabel="chính sách"
               addLabel="Thêm chính sách"
               errorFor={(index) => showError(`policies.${index}`)}
@@ -1573,6 +1593,7 @@ export const TourEditor = forwardRef<
                 value={textOf(en.priceNote)}
                 placeholder={textOf(data.priceNote)}
                 multiline
+                rich
                 rows={2}
                 onChange={(next) =>
                   setEnglish({ priceNote: optionalText(next) })
@@ -1692,6 +1713,7 @@ export const TourEditor = forwardRef<
                         value={textOf(translated.summary)}
                         placeholder={textOf(day.summary)}
                         multiline
+                        rich
                         rows={2}
                         onChange={(next) =>
                           setEnDay(index, { summary: next })
@@ -2039,6 +2061,7 @@ function EnList({
       label={label}
       values={stringsOf(value)}
       multiline={multiline}
+      rich={multiline}
       errorFor={(index) => showError(`_en.${field}.${index}`)}
       onBlurPath={markTouched}
       onChange={(next) =>

@@ -9,7 +9,7 @@ import {
 } from "@/lib/format";
 import { pricePairDiscount, tourPrice } from "@/lib/tour-price";
 import { SectionHeading } from "@/components/ui/layout";
-import { MultilineText } from "@/components/ui/multiline-text";
+import { RichTextContent } from "@/components/rich-text/rich-text-content";
 import {
   CheckIcon,
   CloseIcon,
@@ -125,7 +125,7 @@ export function TourPriceBlock({
       >
         {formatPriceFrom(tour.priceFrom, locale)}
       </p>
-      <MultilineText
+      <RichTextContent
         as="p"
         className="mt-2 text-xs leading-relaxed text-foreground-muted"
         text={
@@ -256,7 +256,7 @@ export function TourPackages({ tour, locale }: { tour: Tour; locale: Locale }) {
           </tbody>
         </table>
       </div>
-      <MultilineText
+      <RichTextContent
         as="p"
         className="mt-4 text-sm leading-relaxed text-foreground-muted"
         text={tour.priceNote ?? ""}
@@ -287,7 +287,7 @@ export function TourServices({ tour, locale }: { tour: Tour; locale: Locale }) {
                 className="flex gap-2.5 text-[0.9375rem] leading-relaxed text-foreground-muted"
               >
                 <CheckIcon className="mt-1 h-4 w-4 shrink-0 text-success" />
-                <MultilineText as="span" text={item} />
+                <RichTextContent as="div" text={item} />
               </li>
             ))}
           </ul>
@@ -309,7 +309,7 @@ export function TourServices({ tour, locale }: { tour: Tour; locale: Locale }) {
                 className="flex gap-2.5 text-[0.9375rem] leading-relaxed text-foreground-muted"
               >
                 <CloseIcon className="mt-1 h-4 w-4 shrink-0 text-foreground-subtle" />
-                <MultilineText as="span" text={item} />
+                <RichTextContent as="div" text={item} />
               </li>
             ))}
           </ul>
@@ -324,7 +324,7 @@ export function TourServices({ tour, locale }: { tour: Tour; locale: Locale }) {
             {tour.gifts.map((gift) => (
               <li key={gift} className="flex gap-2">
                 <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-primary-strong" />
-                <MultilineText as="span" text={gift} />
+                <RichTextContent as="div" text={gift} />
               </li>
             ))}
           </ul>
@@ -354,7 +354,7 @@ export function TourNotes({ tour, locale }: { tour: Tour; locale: Locale }) {
               aria-hidden="true"
               className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
             />
-            <MultilineText as="span" text={note} />
+            <RichTextContent as="div" text={note} />
           </li>
         ))}
       </ul>
@@ -381,7 +381,7 @@ export function TourPolicies({ tour, locale }: { tour: Tour; locale: Locale }) {
       </h2>
       <ul className="flex flex-col gap-2.5">
         {tour.policies.map((policy) => (
-          <MultilineText
+          <RichTextContent
             as="li"
             key={policy}
             className="text-[0.9375rem] leading-relaxed text-foreground-muted"
@@ -430,7 +430,7 @@ export function TourHighlights({
             >
               {String(index + 1).padStart(2, "0")}
             </span>
-            <MultilineText
+            <RichTextContent
               as="span"
               className="text-[0.9375rem] leading-relaxed text-foreground"
               text={highlight}

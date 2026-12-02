@@ -24,6 +24,7 @@ import {
 import { homeRegionsInputSchema } from "@/domain/home-regions";
 import { ROUTES } from "@/config/navigation";
 import { slugify } from "@/lib/slugify";
+import { sanitizeRichValues } from "@/lib/rich-text/sanitize";
 import { AUDIT_FIELD_LABELS } from "@/lib/audit-activity";
 import {
   isPlaceholderSlug,
@@ -1226,7 +1227,8 @@ function saveRecord(
   action: "save" | "publish" | "unpublish" | "delete" | "restore",
   context: AuditContext = {},
 ) {
-  let normalized = input;
+  // Rich values carry the editor marker; sanitise their HTML before validation.
+  let normalized = sanitizeRichValues(input);
   if (collection === "hotels" && input && typeof input === "object") {
     const hotel = input as Record<string, unknown>;
     if (typeof hotel.name === "string" && typeof hotel.id === "string") {

@@ -8,7 +8,7 @@ import {
 import { Container, Section } from "@/components/ui/layout";
 import { SectionEyebrow } from "@/components/ui/section-eyebrow";
 import { AssetImage } from "@/components/ui/asset-image";
-import { MultilineText } from "@/components/ui/multiline-text";
+import { RichTextContent } from "@/components/rich-text/rich-text-content";
 import { RevealGroup } from "@/components/ui/reveal";
 import { MaskedHeading } from "@/components/motion/word-reveal";
 import { DepthItem } from "@/components/motion/depth-stage";
@@ -58,7 +58,7 @@ export function RegionsSection({ locale }: { locale: Locale }) {
                 { text: copy.titleB, emphasis: true },
               ]}
             />
-            <MultilineText as="p" className="regions-intro" text={copy.intro} />
+            <RichTextContent as="p" className="regions-intro" text={copy.intro} />
             <Link
               className="journal-text-link"
               href={localizePath(locale, ROUTES.domestic)}
@@ -95,7 +95,7 @@ export function RegionsSection({ locale }: { locale: Locale }) {
                   <div className="region-postcard-copy">
                     <p className="region-postcard-mood">{moods[i] ?? moods[0]}</p>
                     <h3>{region.name.replace(/^Tour /, "")}</h3>
-                    <MultilineText
+                    <RichTextContent
                       as="p"
                       text={region.tagline ?? region.description}
                     />
