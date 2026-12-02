@@ -126,7 +126,7 @@ export function GuidesSection({ locale }: { locale: Locale }) {
               <h3 className="max-w-3xl font-display text-2xl font-semibold leading-tight text-white sm:text-4xl">
                 {featured.title}
               </h3>
-              <p className="max-w-2xl text-sm leading-relaxed text-white/80 line-clamp-2 sm:text-base">
+              <p className="max-w-2xl whitespace-pre-line text-sm leading-relaxed text-white/80 line-clamp-2 sm:text-base">
                 {featured.excerpt}
               </p>
               <span className="mt-1 inline-flex items-center gap-2 text-sm font-bold text-white">
@@ -197,7 +197,7 @@ export function GuidesSection({ locale }: { locale: Locale }) {
                     <h3 className="font-display text-xl font-semibold leading-snug text-foreground transition-colors duration-200 group-hover:text-primary-strong">
                       {article.title}
                     </h3>
-                    <p className="text-sm leading-relaxed text-foreground-muted line-clamp-2">
+                    <p className="whitespace-pre-line text-sm leading-relaxed text-foreground-muted line-clamp-2">
                       {article.excerpt}
                     </p>
                     <span className="mt-auto inline-flex items-center gap-1.5 pt-2 text-[0.8125rem] font-bold text-primary-strong">

@@ -1,6 +1,7 @@
 import { HotelRoomFacts } from "@/features/hotels/hotel-room-facts";
 import { HotelRoomDate } from "@/features/hotels/hotel-room-date";
 import { Input } from "@/components/ui/form-controls";
+import { MultilineText } from "@/components/ui/multiline-text";
 import { MAX_NIGHTS_PER_STAY, stayDates } from "@/domain/hotel-pricing";
 import type { Metadata } from "next";
 import { HotelRoomRequest } from "@/features/hotels/hotel-room-request";
@@ -255,7 +256,11 @@ export default async function HotelDetailPage({
               lines={[{ text: detail.name }]}
               className="stt-hotel-hero-lux-title"
             />
-            <p className="stt-hotel-hero-lux-lead">{detail.address}</p>
+            <MultilineText
+              as="p"
+              className="stt-hotel-hero-lux-lead"
+              text={detail.address}
+            />
             <div className="stt-hotel-hero-lux-actions">
               <ButtonLink href="#hang-phong">{t.roomsCta}</ButtonLink>
               {detail.mapUrl ? (
@@ -307,15 +312,17 @@ export default async function HotelDetailPage({
                 <SectionHeading title={t.overview} />
                 <div className="stt-hotel-overview">
                   <div className="stt-hotel-prose">
-                    {detail.summary ? <p>{detail.summary}</p> : null}
+                    {detail.summary ? (
+                      <MultilineText as="p" text={detail.summary} />
+                    ) : null}
                     {overview.map((paragraph) => (
-                      <p key={paragraph}>{paragraph}</p>
+                      <MultilineText as="p" key={paragraph} text={paragraph} />
                     ))}
                   </div>
                   {detail.highlights.length > 0 ? (
                     <ul className="stt-hotel-highlights">
                       {detail.highlights.map((item) => (
-                        <li key={item}>{item}</li>
+                        <MultilineText as="li" key={item} text={item} />
                       ))}
                     </ul>
                   ) : null}
@@ -329,7 +336,11 @@ export default async function HotelDetailPage({
               <Reveal>
                 <SectionHeading title={t.location} />
                 <div className="stt-hotel-location">
-                  <p className="stt-hotel-location-address">{detail.address}</p>
+                  <MultilineText
+                    as="p"
+                    className="stt-hotel-location-address"
+                    text={detail.address}
+                  />
                   {mapEmbed ? (
                     <iframe
                       className="stt-hotel-map"
@@ -443,7 +454,9 @@ export default async function HotelDetailPage({
                             {vi ? "Chưa có ảnh phòng" : "Room photos unavailable"}
                           </small>
                         ) : null}
-                        {room.description ? <p>{room.description}</p> : null}
+                        {room.description ? (
+                          <MultilineText as="p" text={room.description} />
+                        ) : null}
                         {room.amenities.length > 0 ? (
                           <ul className="stt-hotel-tags">
                             {room.amenities.slice(0, 6).map((amenity) => (
@@ -507,7 +520,7 @@ export default async function HotelDetailPage({
                 <SectionHeading title={t.policies} />
                 <ul className="stt-hotel-policies">
                   {detail.policies.map((policy) => (
-                    <li key={policy}>{policy}</li>
+                    <MultilineText as="li" key={policy} text={policy} />
                   ))}
                 </ul>
               </Reveal>

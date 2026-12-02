@@ -109,7 +109,7 @@ export function ConsultSection({
                       <p className="font-semibold text-foreground">
                         {item.title}
                       </p>
-                      <p className="mt-0.5 text-sm leading-relaxed text-foreground-muted">
+                      <p className="mt-0.5 whitespace-pre-line text-sm leading-relaxed text-foreground-muted">
                         {item.body}
                       </p>
                     </div>
@@ -134,7 +134,7 @@ export function ConsultSection({
                         <p className="text-sm font-bold text-foreground">
                           {step.title}
                         </p>
-                        <p className="mt-0.5 text-sm leading-relaxed text-foreground-muted">
+                        <p className="mt-0.5 whitespace-pre-line text-sm leading-relaxed text-foreground-muted">
                           {step.body}
                         </p>
                       </div>

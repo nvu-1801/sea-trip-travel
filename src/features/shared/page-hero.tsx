@@ -98,7 +98,7 @@ export function PageHero({
               </div>
 
               <p
-                className="stt-page-hero-lead"
+                className="stt-page-hero-lead whitespace-pre-line"
                 data-entrance
                 style={entrance(ENTRANCE_DELAYS[2])}
               >

@@ -174,7 +174,7 @@ export function HeroCarousel({
             stagger={58}
             lineStagger={130}
           />
-          <p className="stt-cinema-description">{description}</p>
+          <p className="stt-cinema-description whitespace-pre-line">{description}</p>
           <div className="stt-cinema-actions">
             <Link
               href={localizePath(locale, config.primaryHref)}

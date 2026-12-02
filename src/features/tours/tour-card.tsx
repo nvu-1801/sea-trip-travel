@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AssetImage } from "@/components/ui/asset-image";
+import { MultilineText } from "@/components/ui/multiline-text";
 import { ArrowRightIcon, CheckIcon, ClockIcon, MapPinIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import type { TourCardModel } from "./tour-card-model";
@@ -137,7 +138,7 @@ export function TourCard({
           </Link>
         </h3>
 
-        <p className="stt-card-summary">{tour.summary}</p>
+        <MultilineText as="p" className="stt-card-summary" text={tour.summary} />
 
         {tour.highlights.length > 0 ? (
           <ul className="stt-card-highlights">
@@ -147,7 +148,7 @@ export function TourCard({
                   aria-hidden="true"
                   className="stt-card-tick h-3.5 w-3.5"
                 />
-                <span>{highlight}</span>
+                <MultilineText as="span" text={highlight} />
               </li>
             ))}
           </ul>

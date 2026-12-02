@@ -3,6 +3,7 @@ import { ArrowRightIcon } from "@/components/ui/icons";
 import { ButtonLink } from "@/components/ui/button";
 import { HeadingAccent } from "@/components/ui/heading-accent";
 import { Container, Section } from "@/components/ui/layout";
+import { MultilineText } from "@/components/ui/multiline-text";
 import { RevealGroup } from "@/components/ui/reveal";
 import { SectionEyebrow } from "@/components/ui/section-eyebrow";
 import type { Locale } from "@/i18n/config";
@@ -215,9 +216,11 @@ export function CustomerStoriesSection({
             <HeadingAccent text={title} phrase={phrase} />
           </h2>
           {section.body ? (
-            <p className="stt-customers-lead">
-              {text(section.body, section.bodyEn)}
-            </p>
+            <MultilineText
+              as="p"
+              className="stt-customers-lead"
+              text={text(section.body, section.bodyEn)}
+            />
           ) : null}
           {ctaHref && ctaLabel ? (
             <div className="intro-cta">

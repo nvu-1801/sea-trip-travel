@@ -9,6 +9,7 @@ import {
 } from "@/lib/format";
 import { pricePairDiscount, tourPrice } from "@/lib/tour-price";
 import { SectionHeading } from "@/components/ui/layout";
+import { MultilineText } from "@/components/ui/multiline-text";
 import {
   CheckIcon,
   CloseIcon,
@@ -124,10 +125,14 @@ export function TourPriceBlock({
       >
         {formatPriceFrom(tour.priceFrom, locale)}
       </p>
-      <p className="mt-2 text-xs leading-relaxed text-foreground-muted">
-        {tour.priceNote ??
-          (hasPrice ? m.common.priceNoteKnown : m.common.priceNoteUnknown)}
-      </p>
+      <MultilineText
+        as="p"
+        className="mt-2 text-xs leading-relaxed text-foreground-muted"
+        text={
+          tour.priceNote ??
+          (hasPrice ? m.common.priceNoteKnown : m.common.priceNoteUnknown)
+        }
+      />
       <p className="mt-3 flex items-start gap-1.5 text-xs text-foreground-subtle">
         <InfoIcon className="mt-px h-3.5 w-3.5 shrink-0" />
         {m.common.noOnlineBooking}
@@ -251,9 +256,11 @@ export function TourPackages({ tour, locale }: { tour: Tour; locale: Locale }) {
           </tbody>
         </table>
       </div>
-      <p className="mt-4 text-sm leading-relaxed text-foreground-muted">
-        {tour.priceNote}
-      </p>
+      <MultilineText
+        as="p"
+        className="mt-4 text-sm leading-relaxed text-foreground-muted"
+        text={tour.priceNote ?? ""}
+      />
     </section>
   );
 }
@@ -280,7 +287,7 @@ export function TourServices({ tour, locale }: { tour: Tour; locale: Locale }) {
                 className="flex gap-2.5 text-[0.9375rem] leading-relaxed text-foreground-muted"
               >
                 <CheckIcon className="mt-1 h-4 w-4 shrink-0 text-success" />
-                {item}
+                <MultilineText as="span" text={item} />
               </li>
             ))}
           </ul>
@@ -302,7 +309,7 @@ export function TourServices({ tour, locale }: { tour: Tour; locale: Locale }) {
                 className="flex gap-2.5 text-[0.9375rem] leading-relaxed text-foreground-muted"
               >
                 <CloseIcon className="mt-1 h-4 w-4 shrink-0 text-foreground-subtle" />
-                {item}
+                <MultilineText as="span" text={item} />
               </li>
             ))}
           </ul>
@@ -317,7 +324,7 @@ export function TourServices({ tour, locale }: { tour: Tour; locale: Locale }) {
             {tour.gifts.map((gift) => (
               <li key={gift} className="flex gap-2">
                 <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-primary-strong" />
-                {gift}
+                <MultilineText as="span" text={gift} />
               </li>
             ))}
           </ul>
@@ -347,7 +354,7 @@ export function TourNotes({ tour, locale }: { tour: Tour; locale: Locale }) {
               aria-hidden="true"
               className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
             />
-            {note}
+            <MultilineText as="span" text={note} />
           </li>
         ))}
       </ul>
@@ -374,12 +381,12 @@ export function TourPolicies({ tour, locale }: { tour: Tour; locale: Locale }) {
       </h2>
       <ul className="flex flex-col gap-2.5">
         {tour.policies.map((policy) => (
-          <li
+          <MultilineText
+            as="li"
             key={policy}
             className="text-[0.9375rem] leading-relaxed text-foreground-muted"
-          >
-            {policy}
-          </li>
+            text={policy}
+          />
         ))}
       </ul>
     </section>
@@ -423,9 +430,11 @@ export function TourHighlights({
             >
               {String(index + 1).padStart(2, "0")}
             </span>
-            <span className="text-[0.9375rem] leading-relaxed text-foreground">
-              {highlight}
-            </span>
+            <MultilineText
+              as="span"
+              className="text-[0.9375rem] leading-relaxed text-foreground"
+              text={highlight}
+            />
           </li>
         ))}
       </ol>

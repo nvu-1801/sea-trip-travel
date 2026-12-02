@@ -1,5 +1,6 @@
 "use client";
 import { useId } from "react";
+import { isMultilineField } from "@/lib/multiline";
 import { AdmMultiSelect, AdmSelect } from "./ui-select";
 import { ImageField, type UploadedImage } from "./image-picker";
 import { MoneyTextInput } from "./money-input";
@@ -555,15 +556,8 @@ export function Editor({
             onChange={(e) => onChange(Number(e.target.value))}
           />
         )
-      ) : (typeof value === "string" ? value.length > 90 : false) ||
-        [
-          "summary",
-          "description",
-          "excerpt",
-          "text",
-          "message",
-          "disclaimer",
-        ].includes(name) ? (
+      ) : typeof value === "string" &&
+        isMultilineField(name, value) ? (
         <textarea
           id={id}
           value={value}

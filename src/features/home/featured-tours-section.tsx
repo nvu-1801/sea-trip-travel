@@ -37,7 +37,7 @@ export function FeaturedToursSection({ locale }: { locale: Locale }) {
           <h2>
             <HeadingAccent text={copy.title} phrase={categoryName} />
           </h2>
-          <p>{copy.description}</p>
+          <p className="whitespace-pre-line">{copy.description}</p>
           <div className="intro-cta">
             <ButtonLink
               href={localizePath(locale, ctaHref)}

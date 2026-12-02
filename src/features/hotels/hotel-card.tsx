@@ -3,6 +3,7 @@ import Image from "next/image";
 import type { Locale } from "@/i18n/config";
 import { format, getMessages } from "@/i18n/server";
 import { localizePath } from "@/i18n/routing";
+import { MultilineText } from "@/components/ui/multiline-text";
 import type { PublicHotelCard } from "@/server/hotels/public";
 import { formatVnd } from "./hotel-format";
 
@@ -65,7 +66,11 @@ export function HotelCard({
         <h3 className="stt-hotel-card-title">
           <Link href={href}>{hotel.name}</Link>
         </h3>
-        <p className="stt-hotel-card-summary">{hotel.summary}</p>
+        <MultilineText
+          as="p"
+          className="stt-hotel-card-summary"
+          text={hotel.summary}
+        />
         {hotel.amenities.length > 0 ? (
           <ul className="stt-hotel-card-amenities">
             {hotel.amenities.slice(0, 3).map((amenity) => (
