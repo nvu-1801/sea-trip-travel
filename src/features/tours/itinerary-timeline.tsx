@@ -1,6 +1,7 @@
 import type { ItineraryDay } from "@/domain/tour";
 import { Badge } from "@/components/ui/badge";
 import { MapPinIcon } from "@/components/ui/icons";
+import { MultilineText } from "@/components/ui/multiline-text";
 import type { Locale } from "@/i18n/config";
 import { format, getMessages } from "@/i18n/server";
 
@@ -69,17 +70,21 @@ export function ItineraryTimeline({
                     +
                   </span>
                   {day.accommodation ? (
-                    <span className="text-xs font-medium text-foreground-subtle">
-                      {day.accommodation}
-                    </span>
+                    <MultilineText
+                      as="span"
+                      className="text-xs font-medium text-foreground-subtle"
+                      text={day.accommodation}
+                    />
                   ) : null}
                 </div>
               </summary>
               <div className="mt-5 flex flex-col gap-4 border-t border-border pt-5">
                 {day.summary ? (
-                  <p className="text-[0.9375rem] leading-relaxed text-foreground-muted">
-                    {day.summary}
-                  </p>
+                  <MultilineText
+                    as="p"
+                    className="text-[0.9375rem] leading-relaxed text-foreground-muted"
+                    text={day.summary}
+                  />
                 ) : null}
 
                 {day.activities.length > 0 ? (
@@ -93,7 +98,7 @@ export function ItineraryTimeline({
                           aria-hidden="true"
                           className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-400"
                         />
-                        {activity}
+                        <MultilineText as="span" text={activity} />
                       </li>
                     ))}
                   </ul>

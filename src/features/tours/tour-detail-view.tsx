@@ -15,6 +15,7 @@ import { absoluteUrl, buildMetadata } from "@/lib/seo";
 import { breadcrumbJsonLd, touristTripJsonLd } from "@/lib/json-ld";
 import { Breadcrumbs, type Crumb } from "@/components/layout/breadcrumbs";
 import { Container, Section, SectionHeading } from "@/components/ui/layout";
+import { MultilineText } from "@/components/ui/multiline-text";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Reveal } from "@/components/ui/reveal";
 import { ButtonLink } from "@/components/ui/button";
@@ -210,9 +211,11 @@ export function TourDetailContent({
                   {tour.title}
                 </h1>
 
-                <p className="text-[1.0625rem] leading-relaxed text-foreground-muted">
-                  {tour.summary}
-                </p>
+                <MultilineText
+                  as="p"
+                  className="text-[1.0625rem] leading-relaxed text-foreground-muted"
+                  text={tour.summary}
+                />
 
                 {destinations.length > 0 ? (
                   <ul className="flex flex-wrap gap-1.5">
@@ -376,12 +379,12 @@ export function TourDetailContent({
                 <div className="mt-6 flex flex-col gap-4">
                   {tour.overview.length > 0 ? (
                     tour.overview.map((paragraph) => (
-                      <p
+                      <MultilineText
+                        as="p"
                         key={paragraph}
                         className="text-[1.0625rem] leading-relaxed text-foreground-muted"
-                      >
-                        {paragraph}
-                      </p>
+                        text={paragraph}
+                      />
                     ))
                   ) : (
                     <p className="rounded-xl border border-dashed border-border-strong bg-surface px-5 py-6 text-sm text-foreground-muted">

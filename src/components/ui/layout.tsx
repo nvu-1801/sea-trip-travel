@@ -87,7 +87,9 @@ export function SectionHeading({
         {eyebrow ? <SectionEyebrow>{eyebrow}</SectionEyebrow> : null}
         <Tag className="text-display-sm font-display font-semibold text-foreground">{title}</Tag>
         {description ? (
-          <p className="text-[1.0625rem] leading-relaxed text-foreground-muted">{description}</p>
+          <p className="whitespace-pre-line text-[1.0625rem] leading-relaxed text-foreground-muted">
+            {description}
+          </p>
         ) : null}
       </div>
       {action ? (

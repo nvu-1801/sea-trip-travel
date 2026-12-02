@@ -4,6 +4,7 @@ import { formatDateLong } from "@/lib/format";
 import { AssetImage } from "@/components/ui/asset-image";
 import { Badge } from "@/components/ui/badge";
 import { ArrowRightIcon, ClockIcon } from "@/components/ui/icons";
+import { MultilineText } from "@/components/ui/multiline-text";
 import { cn } from "@/lib/utils";
 import type { Locale } from "@/i18n/config";
 import { getMessages, plural } from "@/i18n/server";
@@ -172,9 +173,11 @@ export function ArticleCard({
           </Link>
         </h3>
 
-        <p className="text-sm leading-relaxed text-foreground-muted">
-          {article.excerpt}
-        </p>
+        <MultilineText
+          as="p"
+          className="text-sm leading-relaxed text-foreground-muted"
+          text={article.excerpt}
+        />
 
         {article.tags.length > 0 ? (
           <ul className="mt-1 flex flex-wrap gap-1.5">

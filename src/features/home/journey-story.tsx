@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Container, Section } from "@/components/ui/layout";
 import { SectionEyebrow } from "@/components/ui/section-eyebrow";
 import { AssetImage } from "@/components/ui/asset-image";
+import { MultilineText } from "@/components/ui/multiline-text";
 import { Reveal, RevealGroup } from "@/components/ui/reveal";
 import { MaskedHeading } from "@/components/motion/word-reveal";
 import { DepthItem } from "@/components/motion/depth-stage";
@@ -88,7 +89,7 @@ export function JourneyStory({ locale }: { locale: Locale }) {
                   <small>{en ? "DAYS" : "NGÀY"}</small>
                 </span>
                 <h3>{title}</h3>
-                <p>{description}</p>
+                <MultilineText as="p" text={description} />
                 <span className="journey-duration-cta">
                   {en ? "Find a journey" : "Xem hành trình"} ↗
                 </span>
@@ -202,7 +203,7 @@ export function PlanningSection({ locale }: { locale: Locale }) {
                         aria-hidden="true"
                       />
                     </summary>
-                    <p>{a}</p>
+                    <MultilineText as="p" text={a} />
                   </details>
                 </Reveal>
               );

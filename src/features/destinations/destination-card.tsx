@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Destination } from "@/domain/destination";
 import { AssetImage } from "@/components/ui/asset-image";
 import { MapPinIcon } from "@/components/ui/icons";
+import { MultilineText } from "@/components/ui/multiline-text";
 import { cn } from "@/lib/utils";
 import type { Locale } from "@/i18n/config";
 import { format, getMessages } from "@/i18n/server";
@@ -62,9 +63,11 @@ export function DestinationCard({
             {destination.province}
           </p>
         ) : null}
-        <p className="mt-0.5 line-clamp-2 text-sm leading-relaxed text-foreground-muted">
-          {destination.summary}
-        </p>
+        <MultilineText
+          as="p"
+          className="mt-0.5 line-clamp-2 text-sm leading-relaxed text-foreground-muted"
+          text={destination.summary}
+        />
       </div>
     </Link>
   );

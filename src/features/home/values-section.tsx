@@ -5,6 +5,7 @@ import { SectionEyebrow } from "@/components/ui/section-eyebrow";
 import { Reveal, RevealGroup } from "@/components/ui/reveal";
 import { ButtonLink } from "@/components/ui/button";
 import { AssetImage } from "@/components/ui/asset-image";
+import { MultilineText } from "@/components/ui/multiline-text";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import type { Locale } from "@/i18n/config";
 import { landingSections } from "@/server/cms/store";
@@ -116,7 +117,7 @@ export function ValuesSection({ locale }: { locale: Locale }) {
                   </span>
                   <div className="values-item-card">
                     <h3>{principle.title}</h3>
-                    <p>{principle.body}</p>
+                    <MultilineText as="p" text={principle.body} />
                   </div>
                 </Reveal>
               ))}

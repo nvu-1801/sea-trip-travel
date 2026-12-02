@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { hasEnglishOverlay, previewRecord } from "@/lib/admin-preview";
+import { MultilineText } from "@/components/ui/multiline-text";
 import { rec, recordsOf, stringsOf, textOf } from "./tour-editor-fields";
 
 function TextList({ title, value }: { title: string; value: unknown }) {
@@ -11,7 +12,7 @@ function TextList({ title, value }: { title: string; value: unknown }) {
       <h4>{title}</h4>
       <ul>
         {items.map((item, i) => (
-          <li key={i}>{item}</li>
+          <MultilineText as="li" key={i} text={item} />
         ))}
       </ul>
     </section>
@@ -84,7 +85,10 @@ export function DraftPreview({
           {kind === "tours" ? "Chi tiết tour" : "Cẩm nang du lịch"}
         </p>
         <h3>{title}</h3>
-        <p>{textOf(kind === "tours" ? view.summary : view.excerpt)}</p>
+        <MultilineText
+          as="p"
+          text={textOf(kind === "tours" ? view.summary : view.excerpt)}
+        />
         <figure>
           <div className="adm-draft-photo">
             {src ? (
@@ -95,7 +99,9 @@ export function DraftPreview({
             )}
           </div>
           {textOf(image?.caption) && (
-            <figcaption>{textOf(image.caption)}</figcaption>
+            <figcaption className="whitespace-pre-line">
+              {textOf(image.caption)}
+            </figcaption>
           )}
           {images.length > 1 && (
             <div
@@ -136,7 +142,7 @@ export function DraftPreview({
                 <h4>
                   Ngày {i + 1} · {textOf(day.title)}
                 </h4>
-                <p>{textOf(day.summary)}</p>
+                <MultilineText as="p" text={textOf(day.summary)} />
                 <TextList title="Hoạt động" value={day.activities} />
               </section>
             ))}
@@ -160,31 +166,33 @@ export function DraftPreview({
                       alt={textOf(block.alt)}
                     />
                   )}
-                  <figcaption>{textOf(block.caption)}</figcaption>
+                  <figcaption className="whitespace-pre-line">
+                    {textOf(block.caption)}
+                  </figcaption>
                 </figure>
               ) : block.type === "list" ? (
                 block.ordered ? (
                   <ol>
                     {stringsOf(block.items).map((x, j) => (
-                      <li key={j}>{x}</li>
+                      <MultilineText as="li" key={j} text={x} />
                     ))}
                   </ol>
                 ) : (
                   <ul>
                     {stringsOf(block.items).map((x, j) => (
-                      <li key={j}>{x}</li>
+                      <MultilineText as="li" key={j} text={x} />
                     ))}
                   </ul>
                 )
               ) : block.type === "quote" ? (
                 <blockquote>
-                  {textOf(block.text)}
+                  <MultilineText as="span" text={textOf(block.text)} />
                   {textOf(block.cite) && <cite>{textOf(block.cite)}</cite>}
                 </blockquote>
               ) : (
                 <>
                   <h4>{textOf(block.title)}</h4>
-                  <p>{textOf(block.text)}</p>
+                  <MultilineText as="p" text={textOf(block.text)} />
                 </>
               )}
             </section>

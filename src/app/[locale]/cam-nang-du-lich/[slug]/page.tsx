@@ -149,7 +149,7 @@ export default async function ArticlePage({
               {article.title}
             </h1>
 
-            <p className="text-[1.0625rem] leading-relaxed text-foreground-muted">
+            <p className="whitespace-pre-line text-[1.0625rem] leading-relaxed text-foreground-muted">
               {article.excerpt}
             </p>
 

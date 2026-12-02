@@ -1,5 +1,6 @@
 import type { ArticleBlock } from "@/domain/article";
 import { AssetImage } from "@/components/ui/asset-image";
+import { MultilineText } from "@/components/ui/multiline-text";
 import { AlertIcon, InfoIcon, TipIcon } from "@/components/ui/icons";
 
 /**
@@ -22,22 +23,26 @@ export function ArticleBody({ blocks }: { blocks: readonly ArticleBlock[] }) {
 function ArticleBlockView({ block }: { block: ArticleBlock }) {
   switch (block.type) {
     case "paragraph":
-      return <p>{block.text}</p>;
+      return <MultilineText as="p" text={block.text} />;
 
     case "heading":
-      return block.level === 2 ? <h2>{block.text}</h2> : <h3>{block.text}</h3>;
+      return block.level === 2 ? (
+        <h2 className="whitespace-pre-line">{block.text}</h2>
+      ) : (
+        <h3 className="whitespace-pre-line">{block.text}</h3>
+      );
 
     case "list":
       return block.ordered ? (
         <ol>
           {block.items.map((item) => (
-            <li key={item}>{item}</li>
+            <MultilineText as="li" key={item} text={item} />
           ))}
         </ol>
       ) : (
         <ul>
           {block.items.map((item) => (
-            <li key={item}>{item}</li>
+            <MultilineText as="li" key={item} text={item} />
           ))}
         </ul>
       );
@@ -45,7 +50,7 @@ function ArticleBlockView({ block }: { block: ArticleBlock }) {
     case "quote":
       return (
         <blockquote>
-          {block.text}
+          <MultilineText as="span" text={block.text} />
           {block.cite ? <cite className="mt-2 block text-sm not-italic">— {block.cite}</cite> : null}
         </blockquote>
       );
@@ -69,8 +74,14 @@ function ArticleBlockView({ block }: { block: ArticleBlock }) {
         <aside className={`not-prose flex gap-3 rounded-xl border p-4 ${toneClass}`}>
           <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${iconClass}`} />
           <div className="text-[0.9375rem] leading-relaxed text-foreground">
-            {block.title ? <p className="font-bold">{block.title}</p> : null}
-            <p className={block.title ? "mt-1" : undefined}>{block.text}</p>
+            {block.title ? (
+              <MultilineText as="p" className="font-bold" text={block.title} />
+            ) : null}
+            <MultilineText
+              as="p"
+              className={block.title ? "mt-1" : undefined}
+              text={block.text}
+            />
           </div>
         </aside>
       );
@@ -87,9 +98,11 @@ function ArticleBlockView({ block }: { block: ArticleBlock }) {
             markPlaceholder
           />
           {block.caption ? (
-            <figcaption className="mt-2 text-center text-sm text-foreground-muted">
-              {block.caption}
-            </figcaption>
+            <MultilineText
+              as="figcaption"
+              className="mt-2 text-center text-sm text-foreground-muted"
+              text={block.caption}
+            />
           ) : null}
         </figure>
       );

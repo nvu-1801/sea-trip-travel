@@ -124,7 +124,7 @@ export function CollageHero({
             <p
               data-entrance
               style={{ animationDelay: "140ms" }}
-              className="mt-5 max-w-xl text-lg font-medium leading-relaxed text-foreground sm:text-xl"
+              className="mt-5 max-w-xl whitespace-pre-line text-lg font-medium leading-relaxed text-foreground sm:text-xl"
             >
               {copy.description}
             </p>

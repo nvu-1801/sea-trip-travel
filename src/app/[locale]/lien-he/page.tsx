@@ -161,7 +161,7 @@ export default async function ContactPage({ params }: PageProps<"/[locale]">) {
                           {channel.value}
                         </p>
                       )}
-                      <p className="mt-1 text-sm text-foreground-muted">
+                      <p className="mt-1 whitespace-pre-line text-sm text-foreground-muted">
                         {channel.note}
                       </p>
                     </div>
@@ -180,7 +180,7 @@ export default async function ContactPage({ params }: PageProps<"/[locale]">) {
                       <p className="text-sm font-semibold text-foreground">
                         {step.title}
                       </p>
-                      <p className="mt-1 text-sm leading-relaxed text-foreground-muted">
+                      <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-foreground-muted">
                         {step.body}
                       </p>
                     </li>

@@ -32,11 +32,11 @@ function GiftArtwork({ item, children }: { item: PublicPromotion; children: Reac
     <div className="stt-gift-copy">
       <p className="stt-gift-eyebrow"><span aria-hidden="true" style={item.accent === "#b97842" ? undefined : { background: item.accent }} /> Quà tặng Sea Trip</p>
       <h2>{item.title || "Tiêu đề quà tặng"}</h2>
-      {item.intro && <p className="stt-gift-intro">{item.intro}</p>}
+      {item.intro && <p className="stt-gift-intro whitespace-pre-line">{item.intro}</p>}
       <p className="stt-gift-conditions">Điền họ tên và số điện thoại để tham gia. Mỗi số điện thoại được tính một lượt.</p>
       {item.terms && <details className="stt-gift-conditions stt-gift-eligibility">
         <summary>Điều kiện nhận quà</summary>
-        <p>{item.terms}</p>
+        <p className="whitespace-pre-line">{item.terms}</p>
       </details>}
       {(item.entriesPerWinner || item.winnerCount) && <p className="stt-gift-details">{item.entriesPerWinner ? `Mỗi ${item.entriesPerWinner} lượt hợp lệ có 1 suất (tối đa 100 suất)` : `${item.winnerCount} phần quà`} · {item.selectionMode === "manual" ? "Ban tổ chức chọn" : "Bốc thăm ngẫu nhiên"}</p>}
       {children}
@@ -181,7 +181,7 @@ function GiftDialog({ item, tour, source, storageKey, onClose }: {
       <button type="button" className="stt-gift-close" aria-label="Đóng quà tặng" onClick={onClose}>×</button>
     </div>
     <GiftArtwork item={item}>
-      {done ? <p role="status">{item.confirmation}</p> : (
+      {done ? <p role="status" className="whitespace-pre-line">{item.confirmation}</p> : (
         <GiftRegistration item={item} source={source} busy={busy} errors={errors} failure={failure} onSubmit={submit}
           onEdit={(name) => setErrors((current) => { const next = { ...current }; delete next[name]; return next; })} />
       )}
