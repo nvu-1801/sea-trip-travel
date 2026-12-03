@@ -10,6 +10,8 @@ import {
   toEditorHtml,
   unwrapRichText,
   wrapRichText,
+  normalizeRichHref,
+  normalizeRichImageSrc,
 } from "@/lib/rich-text/format";
 import { sanitizeRichText, sanitizeRichValues } from "@/lib/rich-text/sanitize";
 
@@ -135,5 +137,38 @@ describe("rich text sanitising", () => {
     assert.equal(clean.nested.body.includes("<script"), false);
     assert.equal(clean.nested.body.startsWith(RICH_TEXT_PREFIX), true);
     assert.equal(clean.nested.body.includes("Nội dung"), true);
+  });
+});
+
+describe("editor link and image sources", () => {
+  it("accepts the schemes the site allows", () => {
+    assert.equal(normalizeRichHref(""), "");
+    assert.equal(normalizeRichHref("/lien-he"), "/lien-he");
+    assert.equal(normalizeRichHref("#tu-van"), "#tu-van");
+    assert.equal(normalizeRichHref("https://example.com/a"), "https://example.com/a");
+    assert.equal(normalizeRichHref("mailto:a@b.vn"), "mailto:a@b.vn");
+    assert.equal(normalizeRichHref("tel:+84969"), "tel:+84969");
+    assert.equal(normalizeRichHref("example.com/a"), "https://example.com/a");
+  });
+
+  it("rejects executable and unknown schemes", () => {
+    assert.equal(normalizeRichHref("javascript:alert(1)"), null);
+    assert.equal(normalizeRichHref(" JavaScript:alert(1)"), null);
+    assert.equal(normalizeRichHref("data:text/html,<script>"), null);
+    assert.equal(normalizeRichHref("vbscript:msgbox"), null);
+    assert.equal(normalizeRichHref("//evil.example"), null);
+    assert.equal(normalizeRichHref("ftp://example.com"), null);
+  });
+
+  it("accepts only local media or https images", () => {
+    assert.equal(normalizeRichImageSrc("/api/media/x.webp"), "/api/media/x.webp");
+    assert.equal(
+      normalizeRichImageSrc("https://cdn.example/x.webp"),
+      "https://cdn.example/x.webp",
+    );
+    assert.equal(normalizeRichImageSrc(""), null);
+    assert.equal(normalizeRichImageSrc("//evil.example/x.webp"), null);
+    assert.equal(normalizeRichImageSrc("javascript:alert(1)"), null);
+    assert.equal(normalizeRichImageSrc("data:image/png;base64,AAAA"), null);
   });
 });

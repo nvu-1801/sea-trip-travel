@@ -95,3 +95,29 @@ export function fromEditorHtml(html: string): string {
   if (!html.trim() || isEmptyRichText(html)) return "";
   return wrapRichText(html);
 }
+
+/**
+ * Validates a link typed in the editor toolbar.
+ *
+ * Returns the href to store, "" to remove the link, or null when the scheme is
+ * not allowed. Bare domains get https:// so the pasted "example.com" works.
+ */
+export function normalizeRichHref(input: string): string | null {
+  const value = input.trim();
+  if (!value) return "";
+  if (/^(javascript|data|vbscript|file):/i.test(value)) return null;
+  if (/^(\/(?!\/)|#|https?:\/\/|mailto:|tel:)/i.test(value)) return value;
+  // Any other explicit scheme is not part of the site's allowlist.
+  if (/^[a-z][a-z0-9+.-]*:/i.test(value)) return null;
+  if (value.startsWith("//")) return null;
+  return `https://${value}`;
+}
+
+/** Images may come from the media library (/api/media/…) or a https URL. */
+export function normalizeRichImageSrc(input: string): string | null {
+  const value = input.trim();
+  if (!value) return null;
+  if (/^\/(?!\/)/.test(value)) return value;
+  if (/^https?:\/\//i.test(value)) return value;
+  return null;
+}

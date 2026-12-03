@@ -765,6 +765,14 @@ select option {
   color: var(--color-foreground-muted);
 }
 
+/* A paragraph edited in the Studio renders inside the shared rich-text wrapper;
+   keep the editorial lead style for the opening block. */
+.article-content > .rich-text:first-child > p:first-child {
+  font-size: 1.1875rem;
+  line-height: 1.75;
+  color: var(--color-foreground-muted);
+}
+
 .article-content h2 {
   margin-top: 2.5em;
   font-family: var(--font-display);
