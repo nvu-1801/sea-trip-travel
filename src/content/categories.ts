@@ -147,4 +147,38 @@ export const tourCategories: readonly TourCategoryInput[] = [
     order: 4,
     contentStatus: "demo",
   },
+  {
+    id: "cat_teambuilding",
+    image: {
+      src: "/images/hero/blue-bay.webp",
+      alt: "Bờ biển Quy Nhơn cho chương trình team building",
+    },
+    slug: "tour-teambuilding",
+    path: "/tour-teambuilding",
+    name: "Tour Teambuilding",
+    parentId: null,
+    region: "mien-trung",
+    tagline: "Hoạt động gắn kết đội ngũ cho doanh nghiệp",
+    description:
+      "Các chương trình team building kết hợp tham quan, trò chơi đồng đội và tiệc tối. Lịch trình, địa điểm và hoạt động được điều chỉnh theo số người, thời gian và ngân sách của doanh nghiệp.",
+    order: 3,
+    contentStatus: "demo",
+  },
+  {
+    id: "cat_trai_nghiem_hoc_sinh",
+    image: {
+      src: "/images/hero/island-panorama.webp",
+      alt: "Toàn cảnh biển đảo cho hành trình trải nghiệm học sinh",
+    },
+    slug: "tour-trai-nghiem-hoc-sinh",
+    path: "/tour-trai-nghiem-hoc-sinh",
+    name: "Tour Trải Nghiệm Học Sinh",
+    parentId: null,
+    region: "mien-trung",
+    tagline: "Hành trình tham quan và học tập cho học sinh",
+    description:
+      "Chương trình tham quan kết hợp học tập, di sản, thiên nhiên và hoạt động nhóm. Nhà trường có thể trao đổi số lớp, độ tuổi và thời gian để đội ngũ tư vấn sắp lịch trình phù hợp.",
+    order: 4,
+    contentStatus: "demo",
+  },
 ] as const;

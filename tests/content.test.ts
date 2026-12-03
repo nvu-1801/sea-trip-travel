@@ -172,7 +172,12 @@ describe("content integrity", () => {
 describe("category repository", () => {
   it("exposes the required menu structure in order", () => {
     const top = getTopLevelCategories(VI).map((category) => category.name);
-    assert.deepEqual(top, ["Tour Quy Nhơn - Phú Yên", "Tour Trong Nước"]);
+    assert.deepEqual(top, [
+      "Tour Quy Nhơn - Phú Yên",
+      "Tour Trong Nước",
+      "Tour Teambuilding",
+      "Tour Trải Nghiệm Học Sinh",
+    ]);
   });
 
   it("uses the exact menu labels required by the brief", () => {
@@ -182,6 +187,8 @@ describe("category repository", () => {
       "Trang chủ",
       "Tour Quy Nhơn - Phú Yên",
       "Tour Trong Nước",
+      "Tour Teambuilding",
+      "Tour Trải Nghiệm Học Sinh",
       "Khách sạn",
       "Cẩm Nang Du Lịch",
       "Liên Hệ",
