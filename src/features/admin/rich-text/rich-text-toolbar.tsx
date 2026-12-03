@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
+import { normalizeRichHref, normalizeRichImageSrc } from "@/lib/rich-text/format";
 import {
   AlignCenterIcon,
   AlignLeftIcon,
@@ -82,7 +83,11 @@ export function RichTextToolbar({
   }
 
   function applyLink() {
-    const target = href.trim();
+    const target = normalizeRichHref(href);
+    if (target === null) {
+      setNotice("Đường dẫn phải bắt đầu bằng /, https://, mailto: hoặc tel:.");
+      return;
+    }
     const saved = selection.current;
     const chain = editor.chain().focus();
     if (saved) chain.setTextSelection(saved);
@@ -104,9 +109,9 @@ export function RichTextToolbar({
   }
 
   function insertImage() {
-    const src = image.src.trim();
+    const src = normalizeRichImageSrc(image.src);
     if (!src) {
-      setNotice("Chọn ảnh hoặc dán đường dẫn ảnh.");
+      setNotice("Chọn ảnh trong thư viện hoặc dán đường dẫn https://…");
       return;
     }
     editor
@@ -417,7 +422,10 @@ export function RichTextToolbar({
               autoFocus
               value={href}
               placeholder="https://… hoặc /lien-he"
-              onChange={(event) => setHref(event.target.value)}
+              onChange={(event) => {
+                setHref(event.target.value);
+                setNotice("");
+              }}
               onKeyDown={(event) => {
                 if (event.key === "Enter") {
                   event.preventDefault();
@@ -426,6 +434,11 @@ export function RichTextToolbar({
               }}
             />
           </label>
+          {notice ? (
+            <p className="rte-panel-notice" role="alert">
+              {notice}
+            </p>
+          ) : null}
           <div className="rte-panel-actions">
             {editor.isActive("link") ? (
               <button
