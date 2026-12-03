@@ -326,6 +326,11 @@ try {
       originalTitle,
   );
   await title.fill("Tour thử lưu nháp từ thanh bám cuộn");
+  await page.locator('#tour-section-itinerary').evaluate((el) => (el.open = true));
+  const summaryEditor = page.locator('.rte').filter({ has: page.locator('[id="tour-field-itinerary.0.summary"]') });
+  await summaryEditor.getByRole('button', { name: 'HTML', exact: true }).click();
+  await summaryEditor.getByRole('textbox', { name: 'Nội dung HTML', exact: true })
+    .fill('<p>Ghi chú <strong>lưu trực tiếp từ HTML</strong></p>');
   await page.getByRole("button", { name: "Lưu bản nháp", exact: true }).click();
   await page
     .getByRole("status")
@@ -339,6 +344,11 @@ try {
   const saved = await (
     await context.request.get(`${base}/api/admin/content/tours`)
   ).json();
+  check(
+    'saving directly from the HTML tab persists the edited rich text',
+    saved.find((r) => r.id === editedTour.id).data.itinerary[0].summary ===
+      '<!--rte--><p>Ghi chú <strong>lưu trực tiếp từ HTML</strong></p>',
+  );
   check(
     "sticky save persists only a draft and preserves public snapshot",
     saved.find((r) => r.id === editedTour.id).data.title ===

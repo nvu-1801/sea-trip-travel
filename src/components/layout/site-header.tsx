@@ -56,8 +56,8 @@ export function SiteHeader({ locale }: { locale: Locale }) {
       <div className="stt-header-brandline brand-gradient h-px w-full" aria-hidden="true" />
 
       <HeaderContainer>
-        <div className="stt-header-inner flex h-16 items-center justify-between gap-4 transition-[height] duration-300 ease-out sm:h-18 sm:gap-6 sm:group-data-[condensed=true]:h-16 xl:grid xl:h-auto xl:grid-cols-[auto_1fr] xl:gap-x-4 xl:gap-y-1 xl:py-2">
-          <LogoLink locale={locale} priority className="stt-header-logo xl:col-start-1 xl:row-start-1" />
+        <div className="stt-header-inner flex h-16 items-center justify-between gap-4 transition-[height] duration-300 ease-out sm:h-18 sm:gap-6 sm:group-data-[condensed=true]:h-16 xl:gap-4">
+          <LogoLink locale={locale} priority className="stt-header-logo shrink-0" />
 
           <DesktopNav
             locale={locale}
@@ -65,7 +65,7 @@ export function SiteHeader({ locale }: { locale: Locale }) {
             hotelsEnabled={hotelsEnabled}
           />
 
-          <div className="stt-header-actions flex shrink-0 items-center gap-2 xl:col-start-2 xl:row-start-1 xl:justify-self-end">
+          <div className="stt-header-actions flex shrink-0 items-center gap-2">
             <HeaderSearch
               locale={locale}
               items={searchItems}

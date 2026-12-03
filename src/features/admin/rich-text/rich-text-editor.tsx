@@ -271,7 +271,14 @@ export function RichTextEditor({
           spellCheck={false}
           disabled={disabled}
           aria-label="Nội dung HTML"
-          onChange={(event) => setHtmlDraft(event.target.value)}
+          onChange={(event) => {
+            const html = event.target.value;
+            setHtmlDraft(html);
+            if (!editor) return;
+            editor.commands.setContent(html || "<p></p>", { emitUpdate: false });
+            lastProgrammatic.current = editor.getHTML();
+            onChangeRef.current(fromEditorHtml(lastProgrammatic.current));
+          }}
         />
       ) : (
         <div
