@@ -83,15 +83,9 @@ export const primaryNav: readonly NavItem[] = [
       { labelKey: "central", href: ROUTES.central },
       { labelKey: "south", href: ROUTES.south },
       { labelKey: "highlands", href: ROUTES.highlands },
+      { labelKey: "teambuilding", href: ROUTES.teambuilding },
+      { labelKey: "studentTours", href: ROUTES.studentTours },
     ],
-  },
-  {
-    labelKey: "teambuilding",
-    href: ROUTES.teambuilding,
-  },
-  {
-    labelKey: "studentTours",
-    href: ROUTES.studentTours,
   },
   {
     labelKey: "hotels",

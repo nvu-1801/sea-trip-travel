@@ -187,8 +187,6 @@ describe("category repository", () => {
       "Trang chủ",
       "Tour Quy Nhơn - Phú Yên",
       "Tour Trong Nước",
-      "Tour Teambuilding",
-      "Tour Trải Nghiệm Học Sinh",
       "Khách sạn",
       "Cẩm Nang Du Lịch",
       "Liên Hệ",
@@ -206,6 +204,8 @@ describe("category repository", () => {
       "Tour Miền Trung",
       "Tour Miền Nam",
       "Tour Tây Nguyên",
+      "Tour Teambuilding",
+      "Tour Trải Nghiệm Học Sinh",
     ]);
   });
 
