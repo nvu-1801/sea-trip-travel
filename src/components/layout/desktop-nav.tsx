@@ -141,7 +141,7 @@ export function DesktopNav({
   return (
     <nav
       aria-label={labels.header.primaryNavAria}
-      className="stt-desktop-nav hidden min-w-0 xl:col-span-2 xl:row-start-2 xl:block xl:justify-self-center"
+      className="stt-desktop-nav hidden min-w-0 xl:block"
     >
       <ul className="flex items-center gap-0.5 xl:gap-1">
         {items.map((item) => {

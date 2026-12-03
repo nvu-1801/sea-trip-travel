@@ -1962,6 +1962,41 @@ async function checkTravelMotion(browser) {
   await touch.close();
 }
 
+async function checkSingleRowHeader(browser) {
+  section('Header stays on one row in both languages');
+  const page = await browser.newPage();
+  for (const locale of ['', '/en']) {
+    for (const width of [1280, 1366, 1440, 1536, 1792, 1920]) {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.goto(`${BASE}${locale}/`, { waitUntil: 'load' });
+      await page.evaluate(() => document.fonts.ready);
+      for (const scrolled of [false, true]) {
+        await page.evaluate((scroll) => window.scrollTo(0, scroll ? 600 : 0), scrolled);
+        await page.waitForTimeout(400);
+        const geometry = await page.evaluate(() => {
+          const rect = (selector) => {
+            const r = document.querySelector(selector).getBoundingClientRect();
+            return { left: r.left, right: r.right, center: r.top + r.height / 2 };
+          };
+          const logo = rect('.stt-header-logo');
+          const nav = rect('.stt-desktop-nav > ul');
+          const actions = rect('.stt-header-actions');
+          return {
+            aligned: Math.max(logo.center, nav.center, actions.center) - Math.min(logo.center, nav.center, actions.center) <= 2,
+            separate: logo.right <= nav.left && nav.right <= actions.left,
+            height: document.querySelector('header').getBoundingClientRect().height,
+            overflow: document.documentElement.scrollWidth > innerWidth,
+          };
+        });
+        check(`${locale || 'vi'} ${width}px ${scrolled ? 'scrolled' : 'top'} header aligns logo, menu and actions without overlap`,
+          geometry.aligned && geometry.separate && geometry.height <= 80 && !geometry.overflow,
+          JSON.stringify(geometry));
+      }
+    }
+  }
+  await page.close();
+}
+
 async function main() {
   if (!existsSync(".next/BUILD_ID")) {
     console.error("No production build found. Run `npm run build` first.");
@@ -2031,6 +2066,7 @@ async function main() {
     await checkReducedMotion(browser);
     await checkAnimationGating(browser);
     await checkDesktopKeyboardNav(browser);
+    await checkSingleRowHeader(browser);
     await checkDesktopNavHighlight(browser);
     await checkMobileDrawer(browser);
     await checkDatePicker(browser);
