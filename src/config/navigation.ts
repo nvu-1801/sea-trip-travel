@@ -13,6 +13,8 @@ export type NavKey =
   | "quyNhonOneDay"
   | "quyNhonMultiDay"
   | "domestic"
+  | "teambuilding"
+  | "studentTours"
   | "north"
   | "central"
   | "south"
@@ -46,6 +48,8 @@ export const ROUTES = {
   quyNhonOneDay: "/tour-quy-nhon-phu-yen/tour-quy-nhon-1-ngay",
   quyNhonMultiDay: "/tour-quy-nhon-phu-yen/tour-quy-nhon-dai-ngay",
   domestic: "/tour-trong-nuoc",
+  teambuilding: "/tour-teambuilding",
+  studentTours: "/tour-trai-nghiem-hoc-sinh",
   north: "/tour-trong-nuoc/tour-mien-bac",
   central: "/tour-trong-nuoc/tour-mien-trung",
   south: "/tour-trong-nuoc/tour-mien-nam",
@@ -80,6 +84,14 @@ export const primaryNav: readonly NavItem[] = [
       { labelKey: "south", href: ROUTES.south },
       { labelKey: "highlands", href: ROUTES.highlands },
     ],
+  },
+  {
+    labelKey: "teambuilding",
+    href: ROUTES.teambuilding,
+  },
+  {
+    labelKey: "studentTours",
+    href: ROUTES.studentTours,
   },
   {
     labelKey: "hotels",
