@@ -27,10 +27,14 @@ function GiftArtwork({ item, children }: { item: PublicPromotion; children: Reac
   const customBackground = item.background !== "#fff8ec" && item.background !== "#f8f4f1";
   return <div className="stt-gift-art" style={customBackground ? { background: item.background, color: readableText(item.background) } : undefined}>
     <div className="stt-gift-image">
-      {item.image ? <Image src={item.image} alt={item.alt} fill sizes="(max-width: 720px) 100vw, (max-width: 1104px) 50vw, 528px" /> : <GiftIcon />}
+      <div className="stt-gift-frame" data-calendar={item.image === "/images/promotions/lich-sea-trip-2027.webp" || undefined}>
+        {item.image === "/images/promotions/lich-sea-trip-2027.webp" ? (
+          <Image src={item.image} alt={item.alt} width={1290} height={1007} sizes="(max-width: 720px) 96vw, (max-width: 1280px) 55vw, 650px" />
+        ) : item.image ? <Image src={item.image} alt={item.alt} fill sizes="(max-width: 720px) 96vw, (max-width: 1280px) 55vw, 650px" /> : <GiftIcon />}
+      </div>
     </div>
     <div className="stt-gift-copy">
-      <p className="stt-gift-eyebrow"><span aria-hidden="true" style={item.accent === "#b97842" ? undefined : { background: item.accent }} /> Quà tặng Sea Trip</p>
+      <p className="stt-gift-eyebrow"><GiftIcon /> Quà tặng Sea Trip</p>
       <h2>{item.title || "Tiêu đề quà tặng"}</h2>
       {item.intro && <p className="stt-gift-intro whitespace-pre-line">{item.intro}</p>}
       <p className="stt-gift-conditions">Điền họ tên và số điện thoại để tham gia. Mỗi số điện thoại được tính một lượt.</p>

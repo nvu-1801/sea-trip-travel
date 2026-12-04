@@ -2554,21 +2554,18 @@ a.adm-image-action:hover {
   gap: 7px;
   margin-bottom: 17px;
 }
-.adm-object > details {
+.adm-form-disclosure {
   border: 1px solid #f2dde7;
   border-radius: 13px;
-  padding: 14px 18px;
   margin-bottom: 12px;
   background: #fffdfd;
+  min-width: 0;
 }
-.adm-object > details > summary {
-  cursor: pointer;
-  font-weight: 600;
-  min-height: 24px;
-  color: #a30047;
+.adm-form-disclosure > :not(summary) {
+  margin: 16px;
 }
-.adm-object > details[open] > summary {
-  margin-bottom: 20px;
+.adm-form-disclosure[open] {
+  border-color: #e4a3be;
 }
 .adm-group {
   border: 0;
@@ -3844,9 +3841,6 @@ a.adm-image-action:hover {
   }
   .adm-savebar button {
     font-size: 11px;
-  }
-  .adm-object > details {
-    padding: 12px;
   }
   .adm-upload {
     display: flex;
@@ -16539,5 +16533,60 @@ select {
   }
   .adm-cs-detail-actions {
     margin-left: 0;
+  }
+}
+
+/* Shared expand/collapse controls in Studio forms. */
+:is(.adm-form-disclosure, .adm-en-block, .stt-hotel-localization, .adm-draft-preview, .adm-featured-title, .adm-featured-preview, .adm-tour-section--collapsible) > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 12px 16px;
+  margin: 0;
+  border: 1px solid #edc4d6;
+  border-radius: 10px;
+  background: #fff0f6;
+  color: #8f003e;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+  list-style: none;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+:is(.adm-form-disclosure, .adm-en-block, .stt-hotel-localization, .adm-draft-preview, .adm-featured-title, .adm-featured-preview, .adm-tour-section--collapsible) > summary::-webkit-details-marker {
+  display: none;
+}
+:is(.adm-form-disclosure, .adm-en-block, .stt-hotel-localization, .adm-draft-preview, .adm-featured-title, .adm-featured-preview, .adm-tour-section--collapsible) > summary::after {
+  content: "";
+  flex: 0 0 9px;
+  width: 9px;
+  height: 9px;
+  margin: 0 3px 4px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+:is(.adm-form-disclosure, .adm-en-block, .stt-hotel-localization, .adm-draft-preview, .adm-featured-title, .adm-featured-preview, .adm-tour-section--collapsible)[open] > summary {
+  background: #fbe1ed;
+  border-color: #dc96b4;
+}
+:is(.adm-form-disclosure, .adm-en-block, .stt-hotel-localization, .adm-draft-preview, .adm-featured-title, .adm-featured-preview, .adm-tour-section--collapsible)[open] > summary::after {
+  transform: rotate(225deg);
+  margin-bottom: -4px;
+}
+@media (hover: hover) {
+  :is(.adm-form-disclosure, .adm-en-block, .stt-hotel-localization, .adm-draft-preview, .adm-featured-title, .adm-featured-preview, .adm-tour-section--collapsible) > summary:hover {
+    background: #f9d9e8;
+    border-color: #cf7aa0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.adm-form-disclosure, .adm-en-block, .stt-hotel-localization, .adm-draft-preview, .adm-featured-title, .adm-featured-preview, .adm-tour-section--collapsible) > summary {
+    transition: none;
   }
 }

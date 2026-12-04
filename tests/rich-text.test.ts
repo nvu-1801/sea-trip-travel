@@ -114,6 +114,13 @@ describe("rich text sanitising", () => {
     assert.equal(clean.includes('rel="opener"'), false);
   });
 
+  it("preserves justified paragraphs through storage and sanitising", () => {
+    const html = '<p style="text-align: justify">Nội dung căn đều hai bên</p>';
+    const saved = sanitizeRichValues({ body: fromEditorHtml(html) });
+    assert.match(toEditorHtml(saved.body), /text-align:\s*justify/);
+    assert.match(sanitizeRichText(unwrapRichText(saved.body)), /text-align:\s*justify/);
+  });
+
   it("wraps tables so they scroll on phones", () => {
     const clean = sanitizeRichText(
       "<table><tbody><tr><th>Ô</th></tr></tbody></table>",

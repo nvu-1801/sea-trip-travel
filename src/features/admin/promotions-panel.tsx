@@ -17,9 +17,9 @@ const endpoint = "/api/admin/content/promotions";
 const calendarSample = {
   name: "Mẫu quà lịch Sea Trip",
   title: "Lịch để bàn Sea Trip Travel",
-  intro: "Mang một góc biển Quy Nhơn về bàn làm việc với bộ lịch để bàn Sea Trip.",
-  image: "/images/promotions/lich-de-ban-sea-trip.webp",
-  alt: "Mẫu lịch để bàn Sea Trip Travel với ảnh vịnh biển Quy Nhơn",
+  intro: "Đón năm mới cùng bộ lịch Sea Trip Travel 2027.",
+  image: "/images/promotions/lich-sea-trip-2027.webp",
+  alt: "Lịch Sea Trip Travel 2027 với đầy đủ 12 tháng, tông hồng và viền vàng",
 };
 type Action = "save" | "publish" | "unpublish" | "delete" | "restore";
 

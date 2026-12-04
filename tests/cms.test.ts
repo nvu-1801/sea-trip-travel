@@ -275,7 +275,11 @@ test("reject slug changes, missing references, cyclic categories and unsafe imag
       ),
     /an toàn/,
   );
-  const category = list("categories")[0];
+  const category = list("categories").find((item) =>
+    list("tours").some((tour) => tour.state !== "deleted" &&
+      (tour.data.categoryIds as string[]).includes(item.id)),
+  );
+  assert.ok(category, "fixture must contain a category referenced by a tour");
   assert.throws(
     () =>
       save(
