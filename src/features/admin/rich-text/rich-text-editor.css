@@ -2,14 +2,27 @@
  * Studio rich text editor.
  *
  * Only the admin bundle loads this file. Public pages render stored HTML with
- * the shared `.rich-text` typography in globals.css, so the editor and the site
+ * the shared `rich-text.css` typography, so the editor and the site
  * cannot drift apart.
  */
 .rte {
+  min-width: 0;
   border: 1px solid var(--color-border);
   border-radius: 12px;
   background: var(--color-surface);
-  overflow: hidden;
+  overflow: clip;
+}
+
+.rte-chrome {
+  position: sticky;
+  top: var(--adm-edit-offset, 72px);
+  z-index: 3;
+  background: var(--color-surface);
+  box-shadow: 0 2px 4px #4b17350a;
+}
+
+.adm-section-modal .rte-chrome {
+  top: 0;
 }
 
 .rte:focus-within {
@@ -71,7 +84,9 @@
 .rte-group {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
+  flex-wrap: wrap;
+  min-width: 0;
   padding-right: 6px;
   margin-right: 2px;
   border-right: 1px solid var(--color-border);
@@ -87,13 +102,23 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
   border: 1px solid transparent;
   border-radius: 7px;
   color: var(--color-foreground-muted);
   background: transparent;
   cursor: pointer;
+}
+
+.rte-btn svg {
+  display: block;
+  flex: none;
+  width: 16px;
+  height: 16px;
 }
 
 .rte-btn:hover:not(:disabled) {
@@ -113,8 +138,10 @@
 }
 
 .rte-select {
-  height: 30px;
-  max-width: 128px;
+  width: auto;
+  min-width: 116px;
+  height: 36px;
+  max-width: 160px;
   border: 1px solid var(--color-border);
   border-radius: 7px;
   background: var(--color-surface);
@@ -124,7 +151,8 @@
 }
 
 .rte-select--size {
-  max-width: 104px;
+  min-width: 100px;
+  max-width: 120px;
 }
 
 .rte-text-btn {
@@ -173,28 +201,22 @@
   color: var(--color-foreground-subtle);
 }
 
-.rte-html {
-  display: block;
-  width: 100%;
-  min-height: 220px;
-  border: 0;
-  padding: 12px 14px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.8125rem;
-  line-height: 1.6;
-  color: var(--color-foreground);
-  background: var(--color-surface);
-  resize: vertical;
-}
-
-.rte-html:focus {
-  outline: none;
-}
-
 /* Editor writing surface: same typography as the public renderer. */
 .rte-body .ProseMirror {
   min-height: 120px;
   outline: none;
+}
+
+.rte[data-variant="inline"] .rte-body .ProseMirror {
+  min-height: 64px;
+}
+
+.rte-body {
+  overflow-wrap: anywhere;
+}
+
+.rte-body .tableWrapper {
+  overflow-x: auto;
 }
 
 .rte-body .ProseMirror p.is-editor-empty:first-child::before {

@@ -8,10 +8,7 @@ import { TableKit } from "@tiptap/extension-table";
 import { TextStyleKit } from "@tiptap/extension-text-style";
 import { Placeholder } from "@tiptap/extensions";
 import { Node } from "@tiptap/core";
-import {
-  fromEditorHtml,
-  toEditorHtml,
-} from "@/lib/rich-text/format";
+import { fromEditorHtml, toEditorHtml } from "@/lib/rich-text/format";
 import { RichTextToolbar } from "./rich-text-toolbar";
 import "./rich-text-editor.css";
 
@@ -108,7 +105,7 @@ function createExtensions(placeholder: string) {
 }
 
 export type RichTextVariant = "full" | "inline";
-type Mode = "write" | "html" | "preview";
+type Mode = "write" | "preview";
 
 export function RichTextEditor({
   id,
@@ -141,7 +138,6 @@ export function RichTextEditor({
   tabs?: boolean;
 }) {
   const [mode, setMode] = useState<Mode>("write");
-  const [htmlDraft, setHtmlDraft] = useState(() => toEditorHtml(value));
   // Re-render the toolbar so its pressed/disabled state follows the selection.
   const [, forceRender] = useState(0);
   // The extension list (and its placeholder text) is fixed per instance.
@@ -175,9 +171,12 @@ export function RichTextEditor({
     },
     onUpdate: ({ editor: instance }) => {
       const html = instance.getHTML();
-      setHtmlDraft(html);
       if (!initialised.current) return;
-      if (lastProgrammatic.current !== null && html === lastProgrammatic.current) return;
+      if (
+        lastProgrammatic.current !== null &&
+        html === lastProgrammatic.current
+      )
+        return;
       lastProgrammatic.current = null;
       const next = fromEditorHtml(html);
       if (next !== valueRef.current) onChangeRef.current(next);
@@ -194,13 +193,12 @@ export function RichTextEditor({
   useEffect(() => {
     if (!editor) return;
     lastProgrammatic.current = editor.getHTML();
-    setHtmlDraft(lastProgrammatic.current);
     initialised.current = true;
   }, [editor]);
 
   // Adopt values loaded later (async record load, reset, "load update").
   useEffect(() => {
-    if (!editor || mode === "html") return;
+    if (!editor) return;
     const stored = fromEditorHtml(editor.getHTML());
     if (stored === value) return;
     const html = toEditorHtml(value);
@@ -210,17 +208,6 @@ export function RichTextEditor({
 
   function changeMode(next: Mode) {
     if (!editor || next === mode) return;
-    if (mode === "html") {
-      // The HTML tab is the same document: parse it back before leaving.
-      const html = htmlDraft.trim() ? htmlDraft : "<p></p>";
-      editor.commands.setContent(html, { emitUpdate: false });
-      const normalized = editor.getHTML();
-      setHtmlDraft(normalized);
-      lastProgrammatic.current = normalized;
-      const next = fromEditorHtml(normalized);
-      if (next !== valueRef.current) onChangeRef.current(next);
-    }
-    if (next === "html") setHtmlDraft(editor.getHTML());
     setMode(next);
   }
 
@@ -231,70 +218,55 @@ export function RichTextEditor({
       data-invalid={error ? "true" : undefined}
       data-disabled={disabled ? "true" : undefined}
     >
-      {tabs ? (
-        <div className="rte-tabs" role="group" aria-label="Chế độ soạn nội dung">
-          {(
-            [
-              ["write", "Soạn thảo"],
-              ["html", "HTML"],
-              ["preview", "Xem trước"],
-            ] as const
-          ).map(([key, text]) => (
-            <button
-              key={key}
-              type="button"
-              className="rte-tab"
-              aria-pressed={mode === key}
-              disabled={!editor}
-              onClick={() => changeMode(key)}
-            >
-              {text}
-            </button>
-          ))}
-        </div>
-      ) : null}
+      <div className="rte-chrome">
+        {tabs ? (
+          <div
+            className="rte-tabs"
+            role="group"
+            aria-label="Chế độ soạn nội dung"
+          >
+            {(
+              [
+                ["write", "Soạn thảo"],
+                ["preview", "Xem trước"],
+              ] as const
+            ).map(([key, text]) => (
+              <button
+                key={key}
+                type="button"
+                className="rte-tab"
+                aria-pressed={mode === key}
+                disabled={!editor}
+                onClick={() => changeMode(key)}
+              >
+                {text}
+              </button>
+            ))}
+          </div>
+        ) : null}
 
-      {mode !== "html" && editor ? (
-        <RichTextToolbar
-          editor={editor}
-          variant={variant}
-          onUploadImage={onUploadImage}
-          disabled={disabled || mode === "preview"}
-        />
-      ) : null}
-
-      {mode === "html" ? (
-        <textarea
-          id={id}
-          className="rte-html"
-          value={htmlDraft}
-          spellCheck={false}
-          disabled={disabled}
-          aria-label="Nội dung HTML"
-          onChange={(event) => {
-            const html = event.target.value;
-            setHtmlDraft(html);
-            if (!editor) return;
-            editor.commands.setContent(html || "<p></p>", { emitUpdate: false });
-            lastProgrammatic.current = editor.getHTML();
-            onChangeRef.current(fromEditorHtml(lastProgrammatic.current));
-          }}
-        />
-      ) : (
-        <div
-          className="rte-body"
-          data-mode={mode}
-          style={minHeight ? { minHeight } : undefined}
-          onMouseDown={() => {
-            if (mode === "preview") changeMode("write");
-          }}
-        >
-          {!editor ? (
-            <div className="rte-loading">Đang tải trình soạn thảo…</div>
-          ) : null}
-          <EditorContent editor={editor} />
-        </div>
-      )}
+        {editor ? (
+          <RichTextToolbar
+            editor={editor}
+            variant={variant}
+            onUploadImage={onUploadImage}
+            disabled={disabled || mode === "preview"}
+          />
+        ) : null}
+      </div>
+      <div
+        className="rte-body"
+        data-mode={mode}
+        style={minHeight ? { minHeight } : undefined}
+        onMouseDown={() => {
+          if (mode === "preview") changeMode("write");
+        }}
+      >
+        {!editor ? (
+          <div className="rte-loading">Đang tải trình soạn thảo…</div>
+        ) : null}
+        <EditorContent editor={editor} />
+      </div>
     </div>
   );
 }

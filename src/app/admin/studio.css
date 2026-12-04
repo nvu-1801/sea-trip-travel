@@ -2,6 +2,20 @@
   box-sizing: border-box;
 }
 body {
+  /* Studio has its own root layout; public theme tokens are not loaded here. */
+  --color-surface: #fffdfd;
+  --color-surface-muted: #fff4f8;
+  --color-border: #f2dde7;
+  --color-primary: #e0005a;
+  --color-primary-strong: #a30047;
+  --color-primary-strong-hover: #800038;
+  --color-primary-soft: #fff0f6;
+  --color-brand-200: #f7c5d9;
+  --color-foreground: #211621;
+  --color-foreground-muted: #695360;
+  --color-foreground-subtle: #8b7684;
+  --color-danger: #b42318;
+  --font-display: var(--font-be-vietnam-pro), system-ui, sans-serif;
   margin: 0;
   font-family:
     var(--font-be-vietnam-pro), "Be Vietnam Pro", system-ui, sans-serif;
@@ -103,6 +117,63 @@ input:disabled {
   background: #fdf0f5;
   color: #8b7684;
 }
+/* Keep native form semantics and keyboard support; enhance the popup where
+   customizable selects are supported, with a native fallback elsewhere. */
+@supports (appearance: base-select) {
+  body select:not([multiple]),
+  body select:not([multiple])::picker(select) {
+    appearance: base-select;
+  }
+  body select:not([multiple]) {
+    background-image: none;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+  }
+  select:not([multiple])::picker(select) {
+    font: inherit;
+    color: #211621;
+    background: #fffdfd;
+    border: 1px solid #f2c3d6;
+    border-radius: 12px;
+    padding: 5px;
+    margin-block: 5px;
+    max-height: min(320px, 50dvh);
+    overflow-y: auto;
+    box-shadow: 0 12px 32px #4b173526;
+  }
+  select:not([multiple])::picker-icon {
+    color: #a30047;
+    margin-left: auto;
+  }
+  select:not([multiple]) option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    color: #43303c;
+    background: #fffdfd;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  select:not([multiple]) option:checked {
+    background: #fff0f6;
+    color: #a30047;
+    font-weight: 700;
+  }
+  select:not([multiple]) option:hover,
+  select:not([multiple]) option:focus-visible {
+    background: #ffe3ee;
+    color: #a30047;
+    outline: none;
+  }
+  select:not([multiple]) option:disabled {
+    opacity: 0.5;
+  }
+}
+
 label {
   display: grid;
   gap: 7px;
