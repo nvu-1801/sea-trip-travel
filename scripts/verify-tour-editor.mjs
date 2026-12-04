@@ -326,11 +326,120 @@ try {
       originalTitle,
   );
   await title.fill("Tour thử lưu nháp từ thanh bám cuộn");
-  await page.locator('#tour-section-itinerary').evaluate((el) => (el.open = true));
-  const summaryEditor = page.locator('.rte').filter({ has: page.locator('[id="tour-field-itinerary.0.summary"]') });
-  await summaryEditor.getByRole('button', { name: 'HTML', exact: true }).click();
-  await summaryEditor.getByRole('textbox', { name: 'Nội dung HTML', exact: true })
-    .fill('<p>Ghi chú <strong>lưu trực tiếp từ HTML</strong></p>');
+  await page
+    .locator("#tour-section-itinerary")
+    .evaluate((el) => (el.open = true));
+  const summaryEditor = page
+    .locator(".rte")
+    .filter({ has: page.locator('[id="tour-field-itinerary.0.summary"]') });
+  for (const width of [1440, 768, 390, 360]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await summaryEditor.scrollIntoViewIfNeeded();
+    const geometry = await summaryEditor.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const icons = [...el.querySelectorAll(".rte-btn svg")].map((svg) => {
+        const r = svg.getBoundingClientRect();
+        return (
+          r.width >= 16 &&
+          r.height >= 16 &&
+          r.left >= box.left &&
+          r.right <= box.right
+        );
+      });
+      return {
+        icons: icons.length > 10 && icons.every(Boolean),
+        border: parseFloat(getComputedStyle(el).borderTopWidth) >= 1,
+        background: getComputedStyle(el).backgroundColor !== "rgba(0, 0, 0, 0)",
+        overflow: el.scrollWidth > el.clientWidth + 1,
+      };
+    });
+    check(
+      `rich toolbar ${width}px has visible icons, a styled frame and no overflow`,
+      geometry.icons &&
+        geometry.border &&
+        geometry.background &&
+        !geometry.overflow,
+    );
+    await summaryEditor.screenshot({
+      path: `verify-screenshots/rich-editor-${width}.png`,
+    });
+  }
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  const paragraph = summaryEditor.getByRole("combobox", { name: "Kiểu đoạn" });
+  const writing = summaryEditor.locator('[contenteditable="true"]');
+  await writing.fill('Dòng kiểm tra toolbar khi cuộn.\n'.repeat(60));
+  await summaryEditor.evaluate((el) => {
+    window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top + 300);
+  });
+  await page.waitForTimeout(200);
+  check('toolbar sticks below the save actions while editing long content', await summaryEditor.evaluate((el) => {
+    const chrome = el.querySelector('.rte-chrome');
+    return getComputedStyle(chrome).position === 'sticky' &&
+      Math.abs(chrome.getBoundingClientRect().top - parseFloat(getComputedStyle(chrome).top)) < 2;
+  }));
+  await writing.fill("Nội dung định dạng kiểm thử");
+  await paragraph.focus();
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Home");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  check(
+    "paragraph dropdown supports keyboard selection",
+    (await paragraph.inputValue()) === "h2",
+  );
+  await paragraph.selectOption("paragraph");
+  await writing.focus();
+  await page.keyboard.press("ControlOrMeta+a");
+  await summaryEditor.getByRole("button", { name: "Đậm", exact: true }).click();
+  await summaryEditor
+    .getByRole("combobox", { name: "Cỡ chữ" })
+    .selectOption("18px");
+  await summaryEditor
+    .getByRole("button", { name: "Căn giữa", exact: true })
+    .click();
+  check(
+    "HTML controls are absent from the editor",
+    (await summaryEditor
+      .getByRole("button", { name: "HTML", exact: true })
+      .count()) === 0,
+  );
+  const supportsPicker = await page.evaluate(() =>
+    CSS.supports("appearance", "base-select"),
+  );
+  if (supportsPicker) {
+    check(
+      "all Studio native dropdowns use the themed picker",
+      await page
+        .locator("select")
+        .evaluateAll(
+          (items) =>
+            items.length > 0 &&
+            items.every(
+              (el) =>
+                el.multiple ||
+                getComputedStyle(el).appearance === "base-select",
+            ),
+        ),
+    );
+    await paragraph.click();
+    await page.screenshot({ path: "verify-screenshots/rich-dropdown.png" });
+    await page.keyboard.press("Escape");
+  }
+  await summaryEditor
+    .getByRole("button", { name: "Xem trước", exact: true })
+    .click();
+  check(
+    "preview keeps bold, size and alignment",
+    await summaryEditor.evaluate((el) => {
+      const strong = el.querySelector(".ProseMirror strong");
+      return (
+        strong &&
+        getComputedStyle(strong).fontWeight >= 700 &&
+        getComputedStyle(strong).fontSize === "18px" &&
+        getComputedStyle(strong.closest("p")).textAlign === "center"
+      );
+    }),
+  );
   await page.getByRole("button", { name: "Lưu bản nháp", exact: true }).click();
   await page
     .getByRole("status")
@@ -345,9 +454,13 @@ try {
     await context.request.get(`${base}/api/admin/content/tours`)
   ).json();
   check(
-    'saving directly from the HTML tab persists the edited rich text',
-    saved.find((r) => r.id === editedTour.id).data.itinerary[0].summary ===
-      '<!--rte--><p>Ghi chú <strong>lưu trực tiếp từ HTML</strong></p>',
+    "saving from preview persists rich formatting",
+    saved
+      .find((r) => r.id === editedTour.id)
+      .data.itinerary[0].summary.includes("<strong>") &&
+      saved
+        .find((r) => r.id === editedTour.id)
+        .data.itinerary[0].summary.includes("18px"),
   );
   check(
     "sticky save persists only a draft and preserves public snapshot",
@@ -370,6 +483,41 @@ try {
     .getByRole("heading", { level: 1, name: originalTitle, exact: true })
     .waitFor();
   check("public tour retains the published title after draft save", true);
+  const currentRow = saved.find((r) => r.id === editedTour.id);
+  const auth = await (
+    await context.request.get(`${base}/api/admin/auth`)
+  ).json();
+  const published = await context.request.post(
+    `${base}/api/admin/content/tours`,
+    {
+      headers: { origin: base, "x-csrf-token": auth.csrf },
+      data: {
+        revision: currentRow.revision,
+        action: "publish",
+        data: { ...currentRow.data, title: originalTitle },
+      },
+    },
+  );
+  check(
+    "formatted content publishes to the isolated test site",
+    published.status() === 200,
+  );
+  await visitor.reload();
+  const formatted = visitor
+    .locator(".rich-text strong")
+    .filter({ hasText: "Nội dung định dạng kiểm thử" });
+  await formatted.waitFor();
+  check(
+    "landing page preserves saved bold, font size and alignment",
+    await formatted.evaluate(
+      (el) =>
+        getComputedStyle(el).fontWeight >= 700 &&
+        getComputedStyle(el).fontSize === "18px" &&
+        getComputedStyle(el.closest("p")).textAlign === "center",
+    ),
+  );
+  await formatted.scrollIntoViewIfNeeded();
+  await visitor.screenshot({ path: "verify-screenshots/rich-public.png" });
   await page.goto(`${base}/admin/articles`);
   await page
     .getByRole("button", { name: /Chỉnh sửa/ })
