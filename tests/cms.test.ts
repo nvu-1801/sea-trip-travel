@@ -1622,3 +1622,46 @@ test("translated settings and tour fields survive save and reload", () => {
     "translation never changes the slug",
   );
 });
+
+test("calendar release updates only the intended campaign and preserves entries and draft copy", () => {
+  list("promotions");
+  const id = "promo_e85c25421dbb4e0283a2467048d3b868";
+  const original = {
+    id, name: "Lịch hiện tại", title: "lịch", intro: "lịch", terms: "",
+    button: "Đăng ký tham gia", confirmation: "Đã ghi nhận lượt tham gia.",
+    image: "/api/media/461cca37-40cd-4515-8642-a58273dd0dd1.webp", alt: "Ảnh cũ",
+    background: "#f8f4f1", buttonColor: "#a81455", accent: "#a81455",
+    starts: "2026-12-04T16:25", ends: "2026-12-05T16:25", home: true,
+    featured: false, tours: [], floating: true, autoOpen: false,
+    selectionMode: "random", winnerCount: 1, reserveCount: 0,
+  };
+  const draft = { ...original, title: "Tiêu đề nháp đang sửa" };
+  const insert = db().prepare("INSERT INTO records(collection,id,data,published,state,revision,updated_at) VALUES('promotions',?,?,?,'published',1,?)");
+  insert.run(id, JSON.stringify(draft), JSON.stringify(original), new Date().toISOString());
+  const other = { ...original, id: "promo_calendar_other" };
+  insert.run(other.id, JSON.stringify(other), JSON.stringify(other), new Date().toISOString());
+  db().prepare("INSERT INTO promotion_entries(id,campaign_id,phone_key,data,created_at) VALUES(?,?,?,?,?)")
+    .run("calendar_entry", id, "test-phone-key", "unchanged-test-payload", new Date().toISOString());
+  const version = Number(contentVersion("public"));
+  db().prepare("DELETE FROM cms_migrations WHERE id=?").run("promotions/sea-trip-calendar-2027:v1");
+  try {
+    assert.equal(migrateContent(), 1);
+    const row = db().prepare("SELECT data,published,revision FROM records WHERE collection='promotions' AND id=?").get(id)!;
+    const updated = JSON.parse(row.published as string);
+    assert.deepEqual(updated, { ...original,
+      image: "/images/promotions/lich-sea-trip-2027.webp",
+      alt: "Lịch Sea Trip Travel 2027 với đầy đủ 12 tháng, tông hồng và viền vàng",
+      title: "Lịch Sea Trip Travel 2027", intro: "Đón năm mới cùng bộ lịch Sea Trip Travel 2027.",
+    });
+    assert.equal(JSON.parse(row.data as string).title, draft.title);
+    assert.equal(row.revision, 2);
+    assert.ok(Number(contentVersion("public")) > version);
+    assert.equal(db().prepare("SELECT data FROM promotion_entries WHERE id='calendar_entry'").get()?.data, "unchanged-test-payload");
+    assert.equal(db().prepare("SELECT data FROM records WHERE collection='promotions' AND id=?").get(other.id)?.data, JSON.stringify(other));
+    assert.equal(migrateContent(), 0);
+    assert.equal(db().prepare("SELECT revision FROM records WHERE collection='promotions' AND id=?").get(id)?.revision, 2);
+  } finally {
+    db().prepare("DELETE FROM promotion_entries WHERE id='calendar_entry'").run();
+    db().prepare("DELETE FROM records WHERE collection='promotions' AND id IN (?,?)").run(id, other.id);
+  }
+});

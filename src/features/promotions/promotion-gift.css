@@ -28,7 +28,6 @@ body:has(.stt-gift-dialog[open]) { overflow: hidden; }
   width: 100%;
   min-height: 0;
   padding: clamp(14px, 1.8vw, 24px);
-  perspective: 1100px;
   background: var(--color-primary-soft);
 }
 .stt-gift-frame {
@@ -41,8 +40,6 @@ body:has(.stt-gift-dialog[open]) { overflow: hidden; }
   border-radius: 10px;
   background: transparent;
   box-shadow: 0 18px 38px -16px #4b153047;
-  transform: rotate(-1deg);
-  transition: transform 350ms ease, box-shadow 350ms ease;
 }
 .stt-gift-image img { object-fit: contain; object-position: center; border-radius: 3px; }
 /* shortcut: mask only this supplied calendar's outer whitespace; new artwork uses contain. */
@@ -59,15 +56,6 @@ body:has(.stt-gift-dialog[open]) { overflow: hidden; }
   left: -1.44%;
   top: -11.9%;
   border-radius: 0;
-}
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .stt-gift-image:hover .stt-gift-frame {
-    transform: translateY(-5px) rotateX(3deg) rotateY(-5deg) rotateZ(0deg);
-    box-shadow: 6px 12px 8px -10px #4b153033, 0 28px 44px -18px #4b153060;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .stt-gift-frame { transform: none; transition: none; }
 }
 .stt-gift-copy { display: grid; align-content: center; gap: 18px; min-width: 0; padding: 58px clamp(24px, 3vw, 40px) 38px; overflow-wrap: anywhere; font-family: var(--font-sans); }
 .stt-gift-copy h2 { font: 600 clamp(2rem, 3vw, 2.6rem)/1.12 var(--font-display, Georgia); margin: 0; letter-spacing: -.02em; text-wrap: balance; }
