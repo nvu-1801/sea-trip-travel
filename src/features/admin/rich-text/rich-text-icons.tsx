@@ -60,6 +60,11 @@ export const AlignRightIcon = () => (
     <path d="M4 7h16M10 12h10M7 17h13" />
   </Icon>
 );
+export const AlignJustifyIcon = () => (
+  <Icon>
+    <path d="M4 7h16M4 12h16M4 17h16" />
+  </Icon>
+);
 export const BulletListIcon = () => (
   <Icon>
     <path d="M9 7h11M9 12h11M9 17h11" />

@@ -504,6 +504,7 @@ export function Editor({
                 </fieldset>
               ) : typeof child === "object" && child !== null ? (
                 <details
+                  className="adm-form-disclosure"
                   open={
                     name === "" &&
                     ["contact", "duration", "priceFrom"].includes(key)

@@ -91,7 +91,7 @@ const baseExtensions = [
   }),
   TextAlign.configure({
     types: ["heading", "paragraph"],
-    alignments: ["left", "center", "right"],
+    alignments: ["left", "center", "right", "justify"],
   }),
   TableKit.configure({ table: { resizable: false } }),
   FigureImage,

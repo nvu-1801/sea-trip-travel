@@ -5,6 +5,7 @@ import type { Editor } from "@tiptap/core";
 import { normalizeRichHref, normalizeRichImageSrc } from "@/lib/rich-text/format";
 import {
   AlignCenterIcon,
+  AlignJustifyIcon,
   AlignLeftIcon,
   AlignRightIcon,
   BoldIcon,
@@ -258,6 +259,15 @@ export function RichTextToolbar({
             onClick={() => editor.chain().focus().setTextAlign("right").run()}
           >
             <AlignRightIcon />
+          </Button>
+          <Button
+            label="Căn đều hai bên"
+            shortcut="Ctrl+Shift+J"
+            active={editor.isActive({ textAlign: "justify" })}
+            disabled={disabled}
+            onClick={() => editor.chain().focus().setTextAlign("justify").run()}
+          >
+            <AlignJustifyIcon />
           </Button>
         </div>
       ) : null}

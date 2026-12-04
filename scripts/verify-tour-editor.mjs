@@ -397,6 +397,15 @@ try {
   await summaryEditor
     .getByRole("button", { name: "Căn giữa", exact: true })
     .click();
+  const justify = summaryEditor.getByRole("button", {
+    name: "Căn đều hai bên", exact: true,
+  });
+  await justify.click();
+  check(
+    "justify button applies alignment and shows its active state",
+    (await justify.getAttribute("aria-pressed")) === "true" &&
+      (await writing.locator("p").first().evaluate((el) => getComputedStyle(el).textAlign)) === "justify",
+  );
   check(
     "HTML controls are absent from the editor",
     (await summaryEditor
@@ -436,7 +445,7 @@ try {
         strong &&
         getComputedStyle(strong).fontWeight >= 700 &&
         getComputedStyle(strong).fontSize === "18px" &&
-        getComputedStyle(strong.closest("p")).textAlign === "center"
+        getComputedStyle(strong.closest("p")).textAlign === "justify"
       );
     }),
   );
@@ -513,7 +522,7 @@ try {
       (el) =>
         getComputedStyle(el).fontWeight >= 700 &&
         getComputedStyle(el).fontSize === "18px" &&
-        getComputedStyle(el.closest("p")).textAlign === "center",
+        getComputedStyle(el.closest("p")).textAlign === "justify",
     ),
   );
   await formatted.scrollIntoViewIfNeeded();
@@ -523,6 +532,34 @@ try {
     .getByRole("button", { name: /Chỉnh sửa/ })
     .first()
     .click();
+  const disclosure = page.locator(".adm-form-disclosure").filter({
+    has: page.locator("summary", { hasText: /^Nội dung$/ }),
+  }).first();
+  const disclosureHead = disclosure.locator(":scope > summary");
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 1000 });
+    if (width === 390) {
+      await page.waitForFunction(() =>
+        document.querySelector("#adm-sidebar").getBoundingClientRect().right <= 0,
+      );
+    }
+    await disclosureHead.scrollIntoViewIfNeeded();
+    check(`form disclosure has a visible full-width header at ${width}px`,
+      await disclosureHead.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return el.getBoundingClientRect().height >= 44 &&
+          style.backgroundColor !== "rgba(0, 0, 0, 0)" &&
+          getComputedStyle(el, "::after").borderRightStyle === "solid" &&
+          document.documentElement.scrollWidth <= innerWidth;
+      }));
+    const initiallyOpen = await disclosure.evaluate((el) => el.open);
+    await disclosureHead.focus();
+    await page.keyboard.press("Enter");
+    check(`form disclosure supports keyboard toggle at ${width}px`,
+      (await disclosure.evaluate((el) => el.open)) !== initiallyOpen);
+    await page.screenshot({ path: `verify-screenshots/form-disclosure-${width}.png` });
+    await page.keyboard.press("Enter");
+  }
   await page
     .getByRole("button", { name: "Xem trước đang sửa", exact: true })
     .click();

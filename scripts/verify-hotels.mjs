@@ -614,7 +614,7 @@ async function main() {
     await page.goto(`${BASE}/admin/promotions`, { waitUntil: "load" });
     await page.getByRole("button", { name: "Dùng mẫu lịch để bàn" }).click();
     await page.getByRole("button", { name: "Xem trước mobile" }).click();
-    await page.locator(".stt-gift-preview").getByRole("img", { name: /Mẫu lịch để bàn Sea Trip/ }).evaluate((image) => image.decode());
+    await page.locator(".stt-gift-preview").getByRole("img", { name: "Lịch Sea Trip Travel 2027 với đầy đủ 12 tháng, tông hồng và viền vàng", exact: true }).evaluate((image) => image.decode());
     await page.getByRole("button", { name: "Lưu nháp", exact: true }).click();
     const sample = page.locator(".stt-hotel-trash-list li").filter({ hasText: "Mẫu quà lịch Sea Trip" });
     await sample.waitFor();
@@ -684,18 +684,25 @@ async function main() {
         await element.decode();
         return Math.abs(element.naturalWidth * 3 / 4 - element.naturalHeight) <= 1;
       }));
-      check(`gift image fills its panel at ${width}px`, await image.evaluate((element, viewport) => {
+      check(`gift image fits its frame without cropping at ${width}px`, await image.evaluate((element) => {
         const imageBox = element.getBoundingClientRect();
-        const artBox = element.closest(".stt-gift-art").getBoundingClientRect();
-        return Math.abs(imageBox.left - artBox.left) < 1 && Math.abs(imageBox.top - artBox.top) < 1 &&
-          (viewport > 720
-            ? Math.abs(imageBox.width - artBox.width / 2) < 1 && Math.abs(imageBox.height - artBox.height) < 1
-            : Math.abs(imageBox.width - artBox.width) < 1 && Math.abs(imageBox.height - imageBox.width * 3 / 4) < 1);
-      }, width));
-      check(`legacy gift colors use the site palette at ${width}px`, await dialog.evaluate((element) =>
-        getComputedStyle(element.querySelector(".stt-gift-art")).backgroundImage.includes("linear-gradient") &&
-        getComputedStyle(element.querySelector(".stt-gift-primary")).backgroundColor ===
-          getComputedStyle(document.querySelector(".stt-gift-banner button")).backgroundColor));
+        const frame = element.closest(".stt-gift-frame");
+        const frameBox = frame.getBoundingClientRect();
+        return getComputedStyle(element).objectFit === "contain" && imageBox.width > 200 &&
+          Math.abs(imageBox.width - frameBox.width) < 1 &&
+          Math.abs(imageBox.height - frameBox.height) < 1 &&
+          Math.abs(frame.clientHeight - frame.clientWidth * 3 / 4) <= 1;
+      }));
+      check(`legacy gift colors use the site palette at ${width}px`, await dialog.evaluate((element) => {
+        const art = element.querySelector(".stt-gift-art");
+        const probe = document.createElement("span");
+        probe.style.backgroundColor = "var(--color-background)";
+        art.append(probe);
+        const matches = getComputedStyle(art).backgroundColor === getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return matches && getComputedStyle(element.querySelector(".stt-gift-primary")).backgroundColor ===
+          getComputedStyle(document.querySelector(".stt-gift-banner button")).backgroundColor;
+      }));
       check(`gift dialog fits at ${width}px`, await dialog.evaluate((element) =>
         element.scrollWidth <= element.clientWidth + 1 &&
         Math.abs(element.clientWidth - element.querySelector(".stt-gift-art").getBoundingClientRect().width) <= 1));
