@@ -74,9 +74,9 @@ try {
       image.getBoundingClientRect().height > el.getBoundingClientRect().height &&
       el.getBoundingClientRect().width > 620;
   }), 'calendar is enlarged and its outer white margin is masked');
-  const rest = await frame.evaluate(el => getComputedStyle(el).transform);
+  assert.equal(await frame.evaluate(el => getComputedStyle(el).transform), 'none');
   await dialog.locator('.stt-gift-image').hover();
-  await page.waitForFunction(rest => getComputedStyle(document.querySelector('.stt-gift-frame')).transform.startsWith('matrix3d') && getComputedStyle(document.querySelector('.stt-gift-frame')).transform !== rest, rest);
+  assert.equal(await frame.evaluate(el => getComputedStyle(el).transform), 'none');
   await page.mouse.move(0, 0);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   assert.equal(await frame.evaluate(el => getComputedStyle(el).transform), 'none');
@@ -103,7 +103,7 @@ try {
   await dialog.waitFor({ state: 'detached' });
   assert.equal(await page.getByRole('button', { name: 'Quà tặng', exact: true }).evaluate(el => el === document.activeElement), true);
   assert.deepEqual(errors, []);
-  console.log('PASS image loads uncropped, 3D hover, reduced motion, error recovery, Escape and focus return; no JavaScript errors. No real registrations sent.');
+  console.log('PASS image stays level at rest and on hover, reduced motion, error recovery, Escape and focus return; no JavaScript errors. No real registrations sent.');
 } finally {
   await browser?.close();
   server.kill();

@@ -742,6 +742,33 @@ function fillEnglishCatalog(): number {
 /** Applies every pending content repair. The caller owns the transaction. */
 function applyPendingMigrations(): number {
   let repaired = 0;
+  const calendarMigration = "promotions/sea-trip-calendar-2027:v1";
+  if (!migrationApplied(calendarMigration)) {
+    const row = db().prepare(
+      "SELECT data,published FROM records WHERE collection='promotions' AND id=? AND state!='deleted'",
+    ).get("promo_e85c25421dbb4e0283a2467048d3b868") as { data: string; published: string | null } | undefined;
+    if (row) {
+      const update = (snapshot: string | null) => {
+        if (!snapshot) return snapshot;
+        const data = JSON.parse(snapshot) as Record<string, unknown>;
+        if (data.image !== "/api/media/461cca37-40cd-4515-8642-a58273dd0dd1.webp") return snapshot;
+        data.image = "/images/promotions/lich-sea-trip-2027.webp";
+        data.alt = "Lịch Sea Trip Travel 2027 với đầy đủ 12 tháng, tông hồng và viền vàng";
+        if (data.title === "lịch") data.title = "Lịch Sea Trip Travel 2027";
+        if (data.intro === "lịch") data.intro = "Đón năm mới cùng bộ lịch Sea Trip Travel 2027.";
+        promotionSchema.parse(data);
+        return JSON.stringify(data);
+      };
+      const data = update(row.data);
+      const published = update(row.published);
+      if (data !== row.data || published !== row.published) {
+        repaired += Number(db().prepare(
+          "UPDATE records SET data=?,published=?,revision=revision+1,updated_at=? WHERE collection='promotions' AND id=?",
+        ).run(data, published, new Date().toISOString(), "promo_e85c25421dbb4e0283a2467048d3b868").changes);
+      }
+    }
+    markMigration(calendarMigration);
+  }
   if (!migrationApplied(MEDIA_SOURCE_MIGRATION)) {
     repaired += fillMissingMediaSources();
     markMigration(MEDIA_SOURCE_MIGRATION);
