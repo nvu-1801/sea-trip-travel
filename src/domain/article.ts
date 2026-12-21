@@ -41,6 +41,7 @@ export type ArticleBlock = z.infer<typeof articleBlockSchema>;
 export const travelArticleSchema = z.object({
   id: z.string().regex(/^art_[a-z0-9_]+$/),
   slug: z.string().regex(/^[a-z0-9-]+$/),
+  slugMode: z.enum(["auto", "manual"]).optional(),
   title: z.string().min(1),
   excerpt: z.string().min(1).max(240),
   /** Related destination ids, used for "bài viết liên quan". */

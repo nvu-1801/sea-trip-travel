@@ -567,6 +567,87 @@ try {
     .getByRole("article", { name: "Bản xem trước nội dung đang sửa" })
     .waitFor();
   check("article editor also provides local content preview", true);
+  const articleRows = await (await context.request.get(`${base}/api/admin/content/articles`)).json();
+  const articleSource = articleRows.find((row) => row.data.excerpt);
+  for (const id of ["art_slug_ui_a", "art_slug_ui_b"]) {
+    const created = await context.request.post(`${base}/api/admin/content/articles`, {
+      headers: { origin: base, "x-csrf-token": auth.csrf },
+      data: { data: { ...articleSource.data, id, title: "Bài viết kiểm tra slug", slug: "bai-viet-kiem-tra-slug", slugMode: "auto" }, revision: 0, action: "publish" },
+    });
+    check(`creates generated article ${id}`, created.ok());
+  }
+  await page.goto(`${base}/admin/articles?edit=art_slug_ui_b`);
+  const articleSlug = page.getByLabel("Slug (đường dẫn)", { exact: true });
+  await articleSlug.waitFor();
+  await page.locator("#record-field-author input").fill("Sea Trip kiểm thử");
+  check("article numeric slug suffix survives unrelated field edits", await articleSlug.inputValue() === "bai-viet-kiem-tra-slug-2");
+  await page.locator("#record-field-title input").first().fill("Bài viết đã đổi tên");
+  check("saved article slug follows an automatic title edit", await articleSlug.inputValue() === "bai-viet-da-doi-ten");
+  await articleSlug.fill("slug-bai-viet-nhap-tay");
+  await page.locator("#record-field-title input").first().fill("Tiêu đề bài viết khác");
+  check("custom article slug survives a title edit", await articleSlug.inputValue() === "slug-bai-viet-nhap-tay");
+  await page.getByRole("button", { name: "Lưu bản nháp", exact: true }).click();
+  await page.getByRole("status").filter({ hasText: /Đã lưu .+/ }).waitFor();
+  await page.reload();
+  await articleSlug.waitFor();
+  await page.locator("#record-field-title input").first().fill("Đổi tên sau khi tải lại");
+  check("custom article slug survives reload", await articleSlug.inputValue() === "slug-bai-viet-nhap-tay");
+  await page.getByRole("button", { name: "Tạo từ tiêu đề", exact: true }).click();
+  check("article can return to automatic slugs", await articleSlug.inputValue() === "doi-ten-sau-khi-tai-lai");
+  await page.getByRole("button", { name: "Lưu bản nháp", exact: true }).click();
+  await page.getByRole("status").filter({ hasText: /Đã lưu .+/ }).waitFor();
+  const slugFixture = {
+    ...editedTour.data, id: "tour_slug_ui_check", title: "Tour Kỳ Co - Eo Gió 1 Ngày",
+    slug: "tour-ky-co-eo-gio-1-ngay-ui", slugMode: "manual",
+  };
+  const createdSlugTour = await context.request.post(`${base}/api/admin/content/tours`, {
+    headers: { origin: base, "x-csrf-token": auth.csrf },
+    data: { data: slugFixture, revision: 0, action: "publish" },
+  });
+  check("creates an isolated tour for slug checks", createdSlugTour.status() === 200);
+  await page.goto(`${base}/admin/tours?edit=${slugFixture.id}`);
+  const slugInput = page.locator("#tour-field-slug");
+  await slugInput.waitFor();
+  check("saved tour slug is editable in General, with only one field", await slugInput.count() === 1 &&
+    await slugInput.evaluate((el) => !el.disabled && !el.readOnly && el.closest("#tour-section-general") !== null));
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 1000 });
+    if (width < 768) await page.waitForFunction(() =>
+      document.querySelector("#adm-sidebar").getBoundingClientRect().right <= 0);
+    await slugInput.scrollIntoViewIfNeeded();
+    check(`slug field fits at ${width}px`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    check(`subheadings have at least 10px below them at ${width}px`, await page.locator(".adm-subhead").evaluateAll((heads) =>
+      heads.length >= 2 && heads.every((head) => {
+        const next = head.nextElementSibling;
+        return next && next.getBoundingClientRect().top - head.getBoundingClientRect().bottom >= 9.5;
+      })));
+    await page.screenshot({ path: `verify-screenshots/tour-slug-${width}.png` });
+    await page.locator(".adm-subhead").first().scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `verify-screenshots/tour-spacing-${width}.png` });
+  }
+  await page.locator("#tour-section-general").getByRole("button", { name: "Tạo từ tiêu đề", exact: true }).click();
+  check("generate slug keeps Tour and Vietnamese title words", await slugInput.inputValue() === "tour-ky-co-eo-gio-1-ngay");
+  await slugInput.fill("ky-co-slug-nhap-tay");
+  await page.getByRole("button", { name: "Lưu bản nháp", exact: true }).click();
+  await page.getByRole("status").filter({ hasText: /Đã lưu .+/ }).waitFor();
+  await page.reload();
+  await slugInput.waitFor();
+  await page.locator("#tour-field-title").fill("Tour Kỳ Co đổi tên sau khi lưu");
+  check("manual slug survives save, reload and a title edit", await slugInput.inputValue() === "ky-co-slug-nhap-tay");
+  const slugRows = await (await context.request.get(`${base}/api/admin/content/tours`)).json();
+  const slugRow = slugRows.find((row) => row.id === slugFixture.id);
+  const liveBeforePublish = await context.request.get(`${base}/tour/${slugFixture.slug}`, { maxRedirects: 0 });
+  check("draft slug keeps the previous public URL", liveBeforePublish.status() === 200);
+  const publishSlugTour = await context.request.post(`${base}/api/admin/content/tours`, {
+    headers: { origin: base, "x-csrf-token": auth.csrf },
+    data: { data: slugRow.data, revision: slugRow.revision, action: "publish" },
+  });
+  check("publishes the changed slug", publishSlugTour.status() === 200);
+  for (const locale of ["vi", "en"]) {
+    const old = await context.request.get(`${base}${locale === "en" ? "/en" : ""}/tour/${slugFixture.slug}`, { maxRedirects: 0 });
+    check(`old ${locale} URL permanently redirects to the new slug`, old.status() === 308 &&
+      old.headers().location?.endsWith(`${locale === "en" ? "/en" : ""}/tour/ky-co-slug-nhap-tay`));
+  }
   check("no browser JavaScript errors", errors.length === 0);
   console.log(`Tour editor verification: ${checks}/${checks} checks passed.`);
 } finally {

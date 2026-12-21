@@ -6,6 +6,7 @@ import {
   slugFromTitle,
   tourSlugFromTitle,
   uniqueSlug,
+  usesAutomaticSlug,
 } from "../src/lib/public-slug";
 
 test("only Studio placeholder slugs count as replaceable", () => {
@@ -25,11 +26,11 @@ test("unnamed records keep their temporary slug", () => {
 test("tour slugs read like the programme they sell", () => {
   assert.equal(
     tourSlugFromTitle("Tour Ninh Bình – Tràng An 2N1Đ"),
-    "ninh-binh-trang-an-2-ngay-1-dem",
+    "tour-ninh-binh-trang-an-2-ngay-1-dem",
   );
   assert.equal(
     tourSlugFromTitle("Tour Hà Giang 3 ngày 2 đêm"),
-    "ha-giang-3-ngay-2-dem",
+    "tour-ha-giang-3-ngay-2-dem",
   );
   assert.equal(tourSlugFromTitle("Tour mới"), "");
 });
@@ -49,7 +50,7 @@ test("duplicate names get a stable numeric suffix", () => {
 test("a new tour slug follows the title until the owner decides", () => {
   const title = "Tour Quy Nhơn – Phú Yên Ghềnh Đá Đĩa 1 ngày";
   const derived = tourSlugFromTitle(title);
-  assert.equal(derived, "quy-nhon-phu-yen-ghenh-da-dia-1-ngay");
+  assert.equal(derived, "tour-quy-nhon-phu-yen-ghenh-da-dia-1-ngay");
   // A fresh record keeps the placeholder: still generated.
   assert.equal(slugFollowsTitle("noi-dung-1697cdc7", "Tour mới", "tour"), true);
   // The slug derived from the previous title keeps following the next edit.
@@ -68,4 +69,13 @@ test("an article slug follows its title the same way", () => {
   assert.equal(slugFollowsTitle("noi-dung-ab12cd34", title), true);
   assert.equal(slugFollowsTitle(derived, title), true);
   assert.equal(slugFollowsTitle("bai-viet-cua-toi", title), false);
+});
+
+test("the requested Vietnamese title keeps Tour and normalizes punctuation", () => {
+  assert.equal(tourSlugFromTitle("Tour Kỳ Co - Eo Gió 1 Ngày"), "tour-ky-co-eo-gio-1-ngay");
+});
+
+test("a saved manual choice wins even when it matches the generated title", () => {
+  assert.equal(usesAutomaticSlug({ slug: "ky-co", slugMode: "manual" }, "Kỳ Co"), false);
+  assert.equal(usesAutomaticSlug({ slug: "ky-co-2", slugMode: "auto" }, "Kỳ Co"), true);
 });

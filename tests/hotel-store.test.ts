@@ -640,7 +640,9 @@ describe("hotel slug backfill", () => {
       hotels: { enabled: true, homeVisible: true, featured: ["khach-san-moi", "slug-a"] },
     }, settings.revision, "publish");
 
-    // The database already started once, as an existing production volume has.
+    // Simulate legacy rows from before explicit manual mode and audit provenance.
+    db().prepare("UPDATE records SET data=json_remove(data,'$.slugMode'),published=json_remove(published,'$.slugMode') WHERE collection='hotels' AND id LIKE 'hotel_backfill%'").run();
+    db().prepare("DELETE FROM audit WHERE target LIKE 'hotels/hotel_backfill%'").run();
     db().prepare("DELETE FROM cms_migrations WHERE id=?").run(HOTEL_SLUG_MIGRATION);
     assert.equal(migrateContent(), 1);
     assert.equal(migrateContent(), 0);
@@ -656,4 +658,16 @@ describe("hotel slug backfill", () => {
     assert.equal(publicModel.publicHotelDetail("slug-b", "vi")?.id, "hotel_backfill_b");
     assert.deepEqual(hotelSettings().featured, [id, "slug-a"]);
   });
+});
+
+it("hotel slug publication keeps featured pins attached to the same hotel", () => {
+  const hotel = hotelRecord({ id: "hotel_featured_slug", slug: "featured-hotel-old", slugMode: "manual" });
+  save("hotels", hotel, 0, "publish");
+  const settings = list("settings")[0];
+  save("settings", { ...settings.data, hotels: { enabled: true, homeVisible: true, featured: [hotel.slug] } }, settings.revision, "publish");
+  save("hotels", { ...hotel, slug: "featured-hotel-new" }, 1, "save");
+  assert.deepEqual(hotelSettings().featured, [hotel.slug]);
+  save("hotels", { ...hotel, slug: "featured-hotel-new" }, 2, "publish");
+  assert.deepEqual(hotelSettings().featured, [hotel.id]);
+  assert.equal(publicModel.featuredHotelCards("vi")[0]?.id, hotel.id);
 });

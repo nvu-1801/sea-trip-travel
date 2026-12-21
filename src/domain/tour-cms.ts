@@ -43,6 +43,7 @@ export const translatedTourSchema = z.object({
 export type TranslatedTour = z.infer<typeof translatedTourSchema>;
 
 export const tourRecordSchema = tourSchema.extend({
+  slugMode: z.enum(["auto", "manual"]).optional(),
   _en: translatedTourSchema.optional(),
   _enReviewed: z.boolean().optional(),
 });

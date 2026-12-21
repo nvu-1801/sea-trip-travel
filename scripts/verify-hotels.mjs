@@ -631,7 +631,10 @@ async function main() {
       (await (await fetch(`${BASE}/api/promotions`)).json()) === null);
     await page.getByRole("button", { name: "Tạo chiến dịch" }).click();
     await page.getByLabel("Tên quản lý nội bộ").fill("QA quà khuyến mãi");
-    await page.getByLabel("Tour áp dụng").selectOption("quy-nhon-phu-yen-4-ngay-3-dem");
+    const tourRows = await (await page.request.get(`${BASE}/api/admin/content/tours`)).json();
+    const tour = tourRows.find((row) => row.id === "tour_qn_py_4n3d")?.data.slug;
+    check("promotion fixture resolves the same tour by stable ID", typeof tour === "string" && tour.length > 0);
+    await page.getByLabel("Tour áp dụng").selectOption(tour);
     const pickedTour = page.getByRole("list", { name: "Các tour đã chọn" });
     await pickedTour.getByRole("button", { name: /^Bỏ tour/ }).click();
     check("admin can add a tour from the dropdown and remove its chip", await pickedTour.count() === 0);
@@ -641,7 +644,6 @@ async function main() {
     check("draft promotion stays private", (await (await fetch(`${BASE}/api/promotions`)).json()) === null);
     const csrf = await page.evaluate(async () => (await (await fetch("/api/admin/auth")).json()).csrf);
     const local = (offset) => new Date(Date.now() + 7 * 3600_000 + offset).toISOString().slice(0, 16);
-    const tour = "quy-nhon-phu-yen-4-ngay-3-dem";
     const records = await (await page.request.get(`${BASE}/api/admin/content/promotions`)).json();
     const draft = records.find((row) => row.data.name === "QA quà khuyến mãi");
     const id = draft.id;

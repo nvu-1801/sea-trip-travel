@@ -21,7 +21,7 @@ import {
 import type { TravelArticle } from "../src/domain/article";
 import { defaultSettings } from "../src/server/cms/settings";
 import { MAX_HOME_DESTINATIONS } from "../src/domain/destination";
-import { getFeaturedTours, getAutomaticFeaturedTours } from "../src/lib/data/tours";
+import { getFeaturedTours, getAutomaticFeaturedTours, getTourBySlug } from "../src/lib/data/tours";
 import { slugFromTitle } from "../src/lib/public-slug";
 import { featuredCopy, getFeaturedHome } from "../src/lib/data/featured";
 test("default CMS social links preserve the hotline-derived Zalo contact", () => {
@@ -57,6 +57,9 @@ import {
   MEDIA_SOURCE_MIGRATION,
   redirectTarget,
   repairPlaceholderSlugs,
+  repairTitleSlugs,
+  TITLE_SLUG_MIGRATION,
+  tourRecordForSlug,
 } from "../src/server/cms/store";
 import {
   hashPassword,
@@ -243,13 +246,13 @@ test("articles support soft delete and restore without changing display date", (
     ),
   );
 });
-test("reject slug changes, missing references, cyclic categories and unsafe image paths", () => {
+test("reject duplicate slugs, missing references, cyclic categories and unsafe image paths", () => {
   const row = list("tours")[1];
   assert.throws(
     () =>
       save(
         "tours",
-        { ...row.data, slug: "changed-slug" },
+        { ...row.data, slug: String(list("tours").find((item) => item.id !== row.id && item.state !== "deleted")!.data.slug), slugMode: "manual" },
         row.revision,
         "publish",
       ),
@@ -1297,27 +1300,19 @@ test("a Studio placeholder slug becomes readable and the old URL redirects", () 
     "publish",
   );
   const saved = list("tours").find((row) => row.id === "tour_slug_repair")!;
-  assert.equal(saved.data.slug, "dao-binh-ba-2-ngay-1-dem");
+  assert.equal(saved.data.slug, "tour-dao-binh-ba-2-ngay-1-dem");
   assert.ok(
     published<{ slug: string }>("tours", []).some(
-      (tour) => tour.slug === "dao-binh-ba-2-ngay-1-dem",
+      (tour) => tour.slug === "tour-dao-binh-ba-2-ngay-1-dem",
     ),
   );
   assert.equal(
     redirectTarget("/tour/noi-dung-abc12345"),
-    "/tour/dao-binh-ba-2-ngay-1-dem",
+    null,
   );
-  // The readable slug is now a published decision and may not change again.
-  assert.throws(
-    () =>
-      save(
-        "tours",
-        { ...saved.data, slug: "dao-binh-ba-doi-ten" },
-        saved.revision,
-        "publish",
-      ),
-    /slug/,
-  );
+  // Published tours can now be renamed; only publication switches the live URL.
+  save("tours", { ...saved.data, slug: "dao-binh-ba-doi-ten", slugMode: "manual" }, saved.revision, "publish");
+  assert.equal(redirectTarget("/tour/tour-dao-binh-ba-2-ngay-1-dem"), "/tour/dao-binh-ba-doi-ten");
 });
 
 test("a title-derived slug that already exists gets a numeric suffix", () => {
@@ -1329,6 +1324,7 @@ test("a title-derived slug that already exists gets a numeric suffix", () => {
     ...source.data,
     id,
     slug: base,
+    slugMode: "auto",
     title,
   });
   save("articles", draft("art_slug_auto_a"), 0, "save");
@@ -1492,19 +1488,19 @@ test("the slug migration renames placeholders and follows references", () => {
   assert.ok(repaired >= 1);
   assert.equal(
     list("tours").find((row) => row.id === tour.id)?.data.slug,
-    "ha-giang-3-ngay-2-dem",
+    "tour-ha-giang-3-ngay-2-dem",
   );
   assert.equal(
     published<{ id: string; slug: string }>("tours", []).find(
       (row) => row.id === tour.id,
     )?.slug,
-    "ha-giang-3-ngay-2-dem",
+    "tour-ha-giang-3-ngay-2-dem",
   );
   const migratedArticle = list("articles").find(
     (row) => row.id === article.id,
   )!;
   assert.deepEqual(migratedArticle.data.relatedTourSlugs, [
-    "ha-giang-3-ngay-2-dem",
+    "tour-ha-giang-3-ngay-2-dem",
   ]);
   assert.deepEqual(
     (
@@ -1512,16 +1508,16 @@ test("the slug migration renames placeholders and follows references", () => {
         (row) => row.id === article.id,
       ) as { relatedTourSlugs: string[] }
     ).relatedTourSlugs,
-    ["ha-giang-3-ngay-2-dem"],
+    ["tour-ha-giang-3-ngay-2-dem"],
   );
   assert.equal(
     redirectTarget("/tour/noi-dung-deadbeef"),
-    "/tour/ha-giang-3-ngay-2-dem",
+    "/tour/tour-ha-giang-3-ngay-2-dem",
   );
   const liveLanding = list("landing")[0];
   assert.deepEqual(
     (liveLanding.data.featured as Record<string, unknown>).tourIds,
-    ["ha-giang-3-ngay-2-dem"],
+    ["tour-ha-giang-3-ngay-2-dem"],
   );
 });
 
@@ -1665,3 +1661,166 @@ test("calendar release updates only the intended campaign and preserves entries 
     db().prepare("DELETE FROM records WHERE collection='promotions' AND id IN (?,?)").run(id, other.id);
   }
 });
+
+
+function withSlugFixtures(check: () => void) {
+  const tables = ["records", "content_redirects", "hotel_tour_links", "audit", "cms_migrations"];
+  const snapshots = tables.map((table) => ({ table, rows: db().prepare(`SELECT * FROM ${table}`).all() }));
+  try { check(); } finally {
+    transaction(() => {
+      for (const { table, rows } of snapshots) {
+        db().prepare(`DELETE FROM ${table}`).run();
+        for (const row of rows) {
+          const keys = Object.keys(row);
+          db().prepare(`INSERT INTO ${table}(${keys.join(",")}) VALUES(${keys.map(() => "?").join(",")})`).run(...Object.values(row));
+        }
+      }
+    });
+  }
+}
+
+test("tour slug publication switches aliases and every active reference atomically", () => withSlugFixtures(() => {
+  const source = list("tours").find((row) => row.state !== "deleted")!;
+  const id = "tour_slug_regression";
+  const first = { ...source.data, id, title: "Tour Kỳ Co - Eo Gió 1 Ngày", slug: "tour-ky-co-eo-gio-1-ngay-regression", slugMode: "manual" };
+  save("tours", first, 0, "publish");
+  const old = String(first.slug);
+  const next = "tour-ky-co-duong-dan-moi";
+  const write = db().prepare("INSERT INTO records(collection,id,data,published,state,updated_at) VALUES(?,?,?,?,?,?)");
+  for (const [collection, key, data] of [
+    ["articles", "art_slug_refs", { relatedTourSlugs: [old] }],
+    ["landing", "landing_slug_refs", { featured: { tourIds: [old], scopes: { region: { tourIds: [old] } } } }],
+    ["promotions", "promo_slug_refs", { tours: [old] }],
+  ] as const) write.run(collection, key, JSON.stringify(data), JSON.stringify(data), "published", new Date().toISOString());
+  db().prepare("INSERT INTO hotel_tour_links(hotel_id,tour_slug,relation,created_at) VALUES(?,?,?,?)")
+    .run("hotel_slug_refs", old, "included", new Date().toISOString());
+
+  save("tours", { ...first, slug: next }, 1, "save");
+  assert.equal(getTourBySlug(old, "vi")?.id, id);
+  assert.equal(getTourBySlug(next, "vi"), undefined);
+  assert.equal(redirectTarget(`/tour/${old}`), null);
+  assert.equal(tourRecordForSlug(old)?.id, id);
+  assert.deepEqual(JSON.parse(readStoredRow("articles", "art_slug_refs").published!).relatedTourSlugs, [old]);
+  assert.throws(() => save("tours", { ...first, id: "tour_slug_thief" }, 0, "publish"), /đã tồn tại/);
+  save("tours", { ...first, slug: next }, 2, "publish");
+  assert.equal(redirectTarget(`/tour/${old}`), `/tour/${next}`);
+  assert.equal(getTourBySlug(old, "vi")?.slug, next);
+  for (const encoded of Object.values(readStoredRow("articles", "art_slug_refs")))
+    assert.deepEqual(JSON.parse(encoded!).relatedTourSlugs, [next]);
+  const landing = JSON.parse(readStoredRow("landing", "landing_slug_refs").published!);
+  assert.deepEqual(landing.featured.tourIds, [next]);
+  assert.deepEqual(landing.featured.scopes.region.tourIds, [next]);
+  assert.deepEqual(JSON.parse(readStoredRow("promotions", "promo_slug_refs").published!).tours, [next]);
+  assert.equal((db().prepare("SELECT tour_slug FROM hotel_tour_links WHERE hotel_id=?").get("hotel_slug_refs") as { tour_slug: string }).tour_slug, next);
+  assert.throws(() => save("tours", { ...first, id: "tour_alias_thief" }, 0, "publish"), /chuyển hướng/);
+  save("tours", { ...first, slug: "tour-doi-ten-lan-ba" }, 3, "publish");
+  assert.equal(redirectTarget(`/tour/${old}`), "/tour/tour-doi-ten-lan-ba");
+  save("tours", first, 4, "publish");
+  assert.equal(redirectTarget(`/tour/${old}`), null);
+  assert.equal(redirectTarget(`/tour/${next}`), `/tour/${old}`);
+  save("tours", first, 5, "unpublish");
+  save("tours", { ...first, slug: "tour-doi-slug-khi-an" }, 6, "save");
+  assert.equal(tourRecordForSlug(old)?.id, id);
+  save("tours", { ...first, slug: "tour-doi-slug-khi-an" }, 7, "publish");
+  assert.equal(redirectTarget(`/tour/${old}`), "/tour/tour-doi-slug-khi-an");
+  assert.equal(redirectTarget(`/tour/${next}`), "/tour/tour-doi-slug-khi-an");
+}));
+
+test("automatic slugs follow saved titles, while explicit manual slugs survive reload", () => withSlugFixtures(() => {
+  for (const collection of ["tours", "articles"] as const) {
+    const source = list(collection).find((row) => row.state !== "deleted" && schemas[collection].safeParse(row.data).success)!;
+    const id = collection === "tours" ? "tour_slug_modes" : "art_slug_modes";
+    const first = { ...source.data, id, title: "Slug tự động ban đầu", slug: "slug-tu-dong-ban-dau", slugMode: "auto" };
+    save(collection, first, 0, "publish");
+    save(collection, { ...list(collection).find((row) => row.id === id)!.data, title: "Slug tự động lần hai" }, 1, "publish");
+    let row = list(collection).find((row) => row.id === id)!;
+    assert.equal(row.data.slug, "slug-tu-dong-lan-hai");
+    // Typing the same generated slug explicitly is still a manual decision.
+    save(collection, { ...row.data, slugMode: "manual" }, 2, "save");
+    row = list(collection).find((row) => row.id === id)!;
+    save(collection, { ...row.data, title: "Tiêu đề đổi tiếp" }, 3, "publish");
+    row = list(collection).find((row) => row.id === id)!;
+    assert.equal(row.data.slug, "slug-tu-dong-lan-hai");
+    assert.equal(row.data.slugMode, "manual");
+    save(collection, { ...row.data, slug: "tieu-de-doi-tiep", slugMode: "auto" }, 4, "publish");
+    assert.equal(list(collection).find((row) => row.id === id)!.data.slugMode, "auto");
+  }
+}));
+
+test("title slug deploy migration preserves separate live/draft titles, manual choices and category paths", () => withSlugFixtures(() => {
+  const category = list("categories")[0];
+  const beforeCategory = readStoredRow("categories", category.id);
+  const write = db().prepare("INSERT INTO records(collection,id,data,published,state,updated_at) VALUES(?,?,?,?,?,?)");
+  const legacy = (collection: string, id: string, data: unknown, live: unknown, state = "draft") =>
+    write.run(collection, id, JSON.stringify(data), live ? JSON.stringify(live) : null, state, new Date().toISOString());
+  legacy("tours", "tour_title_migrate", { slug: "tour-cu-tu-ten-cu", title: "Tour Bản Nháp Mới" },
+    { slug: "tour-cu-tu-ten-cu", title: "Tour Công Khai Mới" });
+  legacy("tours", "tour_title_manual", { slug: "slug-chon-rieng", title: "Tên khác", slugMode: "manual" }, null);
+  legacy("tours", "tour_title_deleted", { slug: "slug-da-xoa", title: "Tên đã xóa" }, null, "deleted");
+  legacy("articles", "art_title_migrate", { slug: "bai-cu", title: "Bài viết du lịch mới", relatedTourSlugs: ["tour-cu-tu-ten-cu"] },
+    { slug: "bai-cu", title: "Bài công khai", relatedTourSlugs: ["tour-cu-tu-ten-cu"] });
+  legacy("hotels", "hotel_title_migrate", { slug: "khach-san-cu", name: "Khách Sạn Mới" },
+    { slug: "khach-san-cu", name: "Khách Sạn Công Khai" });
+  legacy("hotels", "hotel_title_custom", { slug: "hotel-tu-chon", name: "Tên khách sạn khác" }, null);
+  legacy("articles", "art_title_custom", { slug: "bai-viet-chon-rieng", title: "Tên bài viết khác" }, null);
+  legacy("tours", "tour_title_legacy_auto", { slug: "ky-co-eo-gio-1-ngay", title: "Tour Kỳ Co - Eo Gió 1 Ngày" }, null);
+  for (const [target, title, after] of [
+    ["articles/art_title_custom", "Tên bài viết khác", "bai-viet-chon-rieng"],
+    ["tours/tour_title_legacy_auto", "Tour Kỳ Co - Eo Gió 1 Ngày", "ky-co-eo-gio-1-ngay"],
+  ]) db().prepare("INSERT INTO audit(action,target,created_at,status,details) VALUES(?,?,?,?,?)").run(
+    "save", target, new Date().toISOString(), "success", JSON.stringify({ record: { title }, changes: [{ label: "Đường dẫn", before: null, after }] }),
+  );
+  db().prepare("INSERT INTO audit(action,target,created_at,status,details) VALUES(?,?,?,?,?)").run(
+    "save", "hotels/hotel_title_custom", new Date().toISOString(), "success", JSON.stringify({
+      record: { title: "Tên khách sạn khác" }, changes: [{ label: "Đường dẫn", before: "hotel-ban-dau", after: "hotel-tu-chon" }],
+    }),
+  );
+  db().prepare("INSERT INTO content_redirects(from_path,to_path,created_at) VALUES(?,?,?)")
+    .run("/tour/tour-cong-khai-moi", "/tour/slug-cua-tour-khac", new Date().toISOString());
+  db().prepare("DELETE FROM cms_migrations WHERE id=?").run(TITLE_SLUG_MIGRATION);
+  assert.ok(migrateContent() >= 4);
+  const tour = readStoredRow("tours", "tour_title_migrate");
+  assert.equal(JSON.parse(tour.data).slug, "tour-ban-nhap-moi");
+  assert.equal(JSON.parse(tour.published!).slug, "tour-cong-khai-moi-2");
+  assert.equal(JSON.parse(tour.published!).title, "Tour Công Khai Mới");
+  assert.equal(redirectTarget("/tour/tour-cu-tu-ten-cu"), "/tour/tour-cong-khai-moi-2");
+  const article = readStoredRow("articles", "art_title_migrate");
+  assert.equal(JSON.parse(article.data).slug, "bai-viet-du-lich-moi");
+  assert.equal(JSON.parse(article.published!).slug, "bai-cong-khai");
+  assert.deepEqual(JSON.parse(article.data).relatedTourSlugs, ["tour-ban-nhap-moi"]);
+  assert.deepEqual(JSON.parse(article.published!).relatedTourSlugs, ["tour-cong-khai-moi-2"]);
+  assert.equal(JSON.parse(readStoredRow("hotels", "hotel_title_migrate").published!).slug, "khach-san-cong-khai");
+  assert.equal(JSON.parse(readStoredRow("hotels", "hotel_title_custom").data).slug, "hotel-tu-chon");
+  assert.equal(JSON.parse(readStoredRow("hotels", "hotel_title_custom").data).slugMode, "manual");
+  assert.equal(JSON.parse(readStoredRow("articles", "art_title_custom").data).slug, "bai-viet-chon-rieng");
+  assert.equal(JSON.parse(readStoredRow("tours", "tour_title_legacy_auto").data).slug, "tour-ky-co-eo-gio-1-ngay");
+  assert.equal(JSON.parse(readStoredRow("tours", "tour_title_manual").data).slug, "slug-chon-rieng");
+  assert.equal(readStoredRow("tours", "tour_title_manual").published, null);
+  assert.equal(JSON.parse(readStoredRow("tours", "tour_title_deleted").data).slug, "slug-da-xoa");
+  assert.deepEqual(readStoredRow("categories", category.id), beforeCategory);
+  assert.equal(migrateContent(), 0);
+  assert.equal(repairTitleSlugs(), 0);
+}));
+
+
+test("the first redirect lookup initializes a fresh deployed database", () => {
+  const result = spawnSync(process.execPath, ["--import", "tsx", "--conditions=react-server", "-e", `
+    const { contentRedirect } = require("./src/lib/data/redirects.ts");
+    console.log(contentRedirect("/tour/quy-nhon-ky-co-eo-gio-1-ngay"));
+  `], {
+    cwd: process.cwd(), env: { ...process.env, CMS_ENABLED: "1", CMS_DB_PATH: path.join(directory, "slug-first-request.sqlite") }, encoding: "utf8",
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout.trim(), "/tour/ky-co-eo-gio-1-ngay-duong-bo");
+});
+
+test("a published placeholder category keeps its redirect when given a real name", () => withSlugFixtures(() => {
+  const source = list("categories").find((row) => row.state !== "deleted")!;
+  const data = { ...source.data, id: "cat_placeholder_redirect", name: "Nội dung mới", slug: "noi-dung-ca1234", path: "/danh-muc/noi-dung-ca1234" };
+  save("categories", data, 0, "publish");
+  save("categories", { ...data, name: "Nhóm tour cập nhật" }, 1, "save");
+  assert.equal(redirectTarget(data.path), null);
+  const draft = list("categories").find((row) => row.id === data.id)!;
+  save("categories", draft.data, draft.revision, "publish");
+  assert.equal(redirectTarget(data.path), "/danh-muc/nhom-tour-cap-nhat");
+}));

@@ -56,6 +56,7 @@ export const hotelDraftSchema = z
     id: z.string().regex(/^hotel_[a-z0-9_]+$/, "id phải có dạng hotel_abc"),
     /** URL-safe segment of the hotel’s public path. */
     slug: z.string().regex(/^[a-z0-9-]+$/),
+    slugMode: z.enum(["auto", "manual"]).optional(),
     name: z.string().min(1).max(160),
     /** Optional link to a `destinations` record, used for the location filter. */
     destinationId: z.string().min(1).optional(),

@@ -95,6 +95,7 @@ import { searchKey } from "@/lib/search";
 import {
   isPlaceholderSlug,
   slugFollowsTitle,
+  usesAutomaticSlug,
   slugFromTitle,
 } from "@/lib/public-slug";
 import {
@@ -163,10 +164,8 @@ function invoiceLeadOf(lead: Lead): InvoiceLead {
 }
 
 /**
- * Live slug preview for a brand-new article or category. While the record still
- * carries the Studio placeholder (`noi-dung-…`), every title edit re-derives
- * the public URL, so the field reads `cam-nang-du-lich/<slug>` before saving.
- * A slug the owner typed by hand is left untouched.
+ * Article URLs follow title edits until the owner chooses a manual slug.
+ * Existing category paths retain their separate locking policy.
  */
 function withLiveSlug(
   previous: Record<string, EditorValue>,
@@ -174,16 +173,22 @@ function withLiveSlug(
   tab: "articles" | "categories",
   editable: boolean,
 ): Record<string, EditorValue> {
-  // A published record owns its URL: never rewrite it outside a placeholder.
   if (!editable) return next;
   const titleField = tab === "categories" ? "name" : "title";
   const nextSlug = String(next.slug ?? "");
   // The owner edited the slug in this keystroke.
-  if (nextSlug !== String(previous.slug ?? "")) return next;
-  if (!slugFollowsTitle(nextSlug, previous[titleField], "article")) return next;
+  if (nextSlug !== String(previous.slug ?? "")) {
+    return tab === "articles" ? { ...next, slugMode: next.slugMode === "auto" ? "auto" : "manual" } : next;
+  }
+  if (next[titleField] === previous[titleField]) return next;
+  if (tab === "articles"
+    ? !usesAutomaticSlug(previous, previous[titleField])
+    : !slugFollowsTitle(nextSlug, previous[titleField])) return next;
   const base = slugFromTitle(next[titleField]);
   if (!base || base === nextSlug) return next;
-  const patched: Record<string, EditorValue> = { ...next, slug: base };
+  const patched: Record<string, EditorValue> = { ...next, slug: base,
+    ...(tab === "articles" ? { slugMode: "auto" } : {}),
+  };
   if (
     tab === "categories" &&
     String(previous.path ?? "") === `/danh-muc/${String(previous.slug ?? "")}`
@@ -4990,10 +4995,6 @@ export function Dashboard({
                 references={references}
                 onUploadImage={uploadImage}
                 onNavigateTab={(next) => void navigateTo(next)}
-                locked={
-                  selected.revision > 0 &&
-                  !isPlaceholderSlug(selected.data.slug)
-                }
                 onChange={(data) => {
                   setSelected({
                     ...selected,
@@ -5036,7 +5037,7 @@ export function Dashboard({
                   references={references}
                   value={selected.data}
                   locked={selected.revision > 0}
-                  slugEditable={isPlaceholderSlug(selected.data.slug)}
+                  slugEditable={tab === "articles" || isPlaceholderSlug(selected.data.slug)}
                   onUploadImage={uploadImage}
                   rich={tab === "articles"}
                   onChange={(data) => {
@@ -5049,7 +5050,7 @@ export function Dashboard({
                               selected.data,
                               next,
                               tab,
-                              selected.revision === 0 ||
+                              tab === "articles" || selected.revision === 0 ||
                                 isPlaceholderSlug(selected.data.slug),
                             )
                           : next,
