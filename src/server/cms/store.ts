@@ -30,6 +30,7 @@ import {
   isPlaceholderSlug,
   slugFromTitle,
   tourSlugFromTitle,
+  usesAutomaticSlug,
   uniqueSlug,
 } from "@/lib/public-slug";
 import { defaultHero, heroSchema } from "@/domain/home-hero";
@@ -617,6 +618,111 @@ export function repairPlaceholderSlugs(): number {
   return repaired;
 }
 
+/** Recover explicit legacy choices without treating title edits as manual slug edits. */
+function legacyManualSlug(collection: PublicSlugCollection, id: string, snapshot: Record<string, unknown>): boolean {
+  const slug = String(snapshot.slug ?? "");
+  const rows = db().prepare(
+    "SELECT details FROM audit WHERE target=? AND status='success' AND action IN ('save','publish') AND details IS NOT NULL ORDER BY id DESC",
+  ).all(`${collection}/${id}`) as { details: string }[];
+  for (const row of rows) {
+    try {
+      const detail = JSON.parse(row.details) as { record?: { title?: string }; changes?: { label: string; after: unknown }[] };
+      if (!detail.changes?.some((change) => change.label === AUDIT_FIELD_LABELS.slug && change.after === slug)) continue;
+      const title = detail.record?.title;
+      if (!title) continue;
+      const base = slugBaseFor(collection, title);
+      const legacy = collection === "tours" ? base.replace(/^(?:chuong-trinh-tour-|tour-)/, "") : base;
+      return ![base, legacy].some((value) => value && (slug === value ||
+        slug.startsWith(`${value}-`) && /^\d+$/.test(slug.slice(value.length + 1))));
+    } catch { /* Older audit details may be incomplete. */ }
+  }
+  return false;
+}
+
+function applyHotelSlugReferences(renames: Map<string, string>): void {
+  if (!renames.size) return;
+  const rows = db().prepare(
+    "SELECT id,data,published FROM records WHERE collection='settings' AND state!='deleted'",
+  ).all() as { id: string; data: string; published: string | null }[];
+  for (const row of rows) {
+    let changed = false;
+    const rewrite = (encoded: string | null) => {
+      if (!encoded) return null;
+      const snapshot = JSON.parse(encoded) as { hotels?: { featured?: string[] } };
+      if (snapshot.hotels?.featured) snapshot.hotels.featured = snapshot.hotels.featured.map((key) => {
+        const id = renames.get(key);
+        if (id) changed = true;
+        return id ?? key;
+      });
+      return JSON.stringify(snapshot);
+    };
+    const data = rewrite(row.data);
+    const live = rewrite(row.published);
+    if (changed) db().prepare(
+      "UPDATE records SET data=?,published=?,revision=revision+1,updated_at=? WHERE collection='settings' AND id=?",
+    ).run(data, live, new Date().toISOString(), row.id);
+  }
+}
+
+export const TITLE_SLUG_MIGRATION = "slug/title-editable:v1";
+
+/** One-time repair of existing titles; draft and live snapshots stay separate. */
+export function repairTitleSlugs(): number {
+  const draftRenames = new Map<string, string>();
+  const liveRenames = new Map<string, string>();
+  const hotelRenames = new Map<string, string>();
+  let repaired = 0;
+  for (const collection of EDITABLE_SLUG_COLLECTIONS) {
+    const rows = db().prepare(
+      "SELECT id,data,published FROM records WHERE collection=? AND state!='deleted' ORDER BY id",
+    ).all(collection) as { id: string; data: string; published: string | null }[];
+    for (const row of rows) {
+      const data = JSON.parse(row.data) as Record<string, unknown>;
+      const live = row.published ? JSON.parse(row.published) as Record<string, unknown> : null;
+      const taken = reservedSlugs(collection, row.id);
+      const beforeLive = live ? publicPathFor(collection, live) : null;
+      let changed = false;
+      const rename = (snapshot: Record<string, unknown> | null, renames: Map<string, string>) => {
+        if (!snapshot || snapshot.slugMode) return;
+        const old = String(snapshot.slug ?? "");
+        const base = slugBaseFor(collection, slugTitleOf(collection, snapshot));
+        if (!base) return;
+        const manual = legacyManualSlug(collection, row.id, snapshot);
+        snapshot.slugMode = manual ? "manual" : "auto";
+        if (!manual) {
+          const next = uniqueSlug(base, taken);
+          snapshot.slug = next;
+          if (collection === "tours" && next !== old) renames.set(old, next);
+          if (collection === "hotels" && next !== old) hotelRenames.set(old, row.id);
+        }
+        changed = true;
+      };
+      rename(live, liveRenames);
+      if (live && slugTitleOf(collection, data) !== slugTitleOf(collection, live))
+        taken.add(String(live.slug));
+      rename(data, draftRenames);
+      if (live && data._publishedSlug !== live.slug) {
+        data._publishedSlug = live.slug;
+        changed = true;
+      }
+      if (!changed) continue;
+      const afterLive = live ? publicPathFor(collection, live) : null;
+      if (beforeLive && afterLive && beforeLive !== afterLive) {
+        db().prepare("DELETE FROM content_redirects WHERE from_path=?").run(afterLive);
+        db().prepare("UPDATE content_redirects SET to_path=? WHERE to_path=?").run(afterLive, beforeLive);
+        rememberRedirect(beforeLive, afterLive);
+      }
+      db().prepare(
+        "UPDATE records SET data=?,published=?,revision=revision+1,updated_at=? WHERE collection=? AND id=?",
+      ).run(JSON.stringify(data), live ? JSON.stringify(live) : null, new Date().toISOString(), collection, row.id);
+      repaired += 1;
+    }
+  }
+  applyTourSlugReferences(draftRenames, liveRenames);
+  applyHotelSlugReferences(hotelRenames);
+  return repaired;
+}
+
 export const HOTEL_SLUG_MIGRATION = "hotels/name-slugs:v1";
 
 function backfillHotelSlugs(): number {
@@ -624,7 +730,7 @@ function backfillHotelSlugs(): number {
   const rows = connection.prepare(
     "SELECT id,data,published FROM records WHERE collection='hotels' AND state!='deleted' ORDER BY id",
   ).all() as { id: string; data: string; published: string | null }[];
-  type Snapshot = { name?: string; slug?: string };
+  type Snapshot = { name?: string; slug?: string; slugMode?: string };
   const entries = rows.map((row) => ({
     ...row,
     draft: JSON.parse(row.data) as Snapshot,
@@ -659,7 +765,7 @@ function backfillHotelSlugs(): number {
   for (const { id, draft, live } of entries) {
     const oldLive = live?.slug;
     const rename = (snapshot: Snapshot | null) => {
-      if (!snapshot?.slug) return false;
+      if (!snapshot?.slug || snapshot.slugMode === "manual" || legacyManualSlug("hotels", id, snapshot)) return false;
       const { slug: oldSlug } = snapshot;
       const next = slugify(snapshot.name ?? "");
       if (!next || next === oldSlug || claims.get(next)?.size !== 1 ||
@@ -681,24 +787,7 @@ function backfillHotelSlugs(): number {
     repaired += 1;
   }
 
-  const site = connection.prepare(
-    "SELECT data,published FROM records WHERE collection='settings' AND id='site'",
-  ).get() as { data: string; published: string | null } | undefined;
-  if (site && renamed.size) {
-    type SettingsSnapshot = { hotels?: { featured?: string[] } };
-    const draft = JSON.parse(site.data) as SettingsSnapshot;
-    const live = site.published ? JSON.parse(site.published) as SettingsSnapshot : null;
-    let changed = false;
-    for (const snapshot of [draft, live]) {
-      if (!snapshot?.hotels?.featured) continue;
-      snapshot.hotels.featured = snapshot.hotels.featured.map((slug) => {
-        const id = renamed.get(slug);
-        if (id) changed = true;
-        return id ?? slug;
-      });
-    }
-    if (changed) update.run(JSON.stringify(draft), live ? JSON.stringify(live) : null, now, "settings", "site");
-  }
+  applyHotelSlugReferences(renamed);
   return repaired;
 }
 
@@ -780,6 +869,10 @@ function applyPendingMigrations(): number {
   if (!migrationApplied(HOTEL_SLUG_MIGRATION)) {
     repaired += backfillHotelSlugs();
     markMigration(HOTEL_SLUG_MIGRATION);
+  }
+  if (!migrationApplied(TITLE_SLUG_MIGRATION)) {
+    repaired += repairTitleSlugs();
+    markMigration(TITLE_SLUG_MIGRATION);
   }
   if (!migrationApplied(CUSTOMER_VIDEO_FIRST_MIGRATION)) {
     repaired += reorderCustomerVideos();
@@ -1045,7 +1138,7 @@ function slugBaseFor(
     : slugFromTitle(title);
 }
 
-/** Locale-less public path of a record, used for 301 redirects. */
+/** Locale-less public path of a record, used for permanent redirects. */
 function publicPathFor(
   collection: Collection,
   data: Record<string, unknown>,
@@ -1090,12 +1183,50 @@ export function redirectTarget(path: string): string | null {
   return null;
 }
 
-/**
- * Studio-generated slugs are placeholders, not published decisions: derive a
- * readable slug from the title while the stored slug is still `noi-dung-…`.
- * Once a record owns a real slug it stays locked, so published links and SEO
- * are never silently rewritten by a title edit.
- */
+const EDITABLE_SLUG_COLLECTIONS = ["tours", "articles", "hotels"] as const;
+function isEditableSlugCollection(collection: Collection) {
+  return (EDITABLE_SLUG_COLLECTIONS as readonly string[]).includes(collection);
+}
+
+/** Reserve draft/live URLs and aliases, except aliases that belong to this record. */
+function reservedSlugs(collection: PublicSlugCollection, id: unknown): Set<string> {
+  const rows = db().prepare(
+    "SELECT id,data,published FROM records WHERE collection=? AND state!='deleted'",
+  ).all(collection) as { id: string; data: string; published: string | null }[];
+  const taken = new Set<string>();
+  const ownPaths = new Set<string>();
+  for (const row of rows) {
+    for (const encoded of [row.data, row.published]) {
+      if (!encoded) continue;
+      const snapshot = JSON.parse(encoded) as Record<string, unknown>;
+      if (row.id !== id) taken.add(String(snapshot.slug ?? ""));
+      else {
+        const path = publicPathFor(collection, snapshot);
+        if (path) ownPaths.add(path);
+      }
+      if (snapshot._publishedSlug) {
+        if (row.id !== id) taken.add(String(snapshot._publishedSlug));
+        else {
+          const path = publicPathFor(collection, { slug: snapshot._publishedSlug });
+          if (path) ownPaths.add(path);
+        }
+      }
+    }
+  }
+  const sample = publicPathFor(collection, { slug: "_slug_" });
+  if (sample && collection !== "categories") {
+    const prefix = sample.slice(0, -6);
+    const aliases = db().prepare(
+      "SELECT from_path,to_path FROM content_redirects WHERE from_path LIKE ?",
+    ).all(`${prefix}%`) as { from_path: string; to_path: string }[];
+    for (const alias of aliases) {
+      const target = redirectTarget(alias.from_path) ?? alias.to_path;
+      if (!ownPaths.has(target)) taken.add(alias.from_path.slice(prefix.length));
+    }
+  }
+  return taken;
+}
+
 function normalizePublicSlug(
   collection: Collection,
   data: Record<string, unknown>,
@@ -1104,47 +1235,46 @@ function normalizePublicSlug(
   if (!isPublicSlugCollection(collection)) return;
   const stored = String(previousData?.slug ?? "");
   const incoming = String(data.slug ?? "");
-  const taken = new Set(
-    list(collection)
-      .filter((row) => row.id !== data.id && row.state !== "deleted")
-      .map((row) => String(row.data.slug ?? ""))
-      .filter(Boolean),
+  const editable = isEditableSlugCollection(collection);
+  if (previousData && !editable && !isPlaceholderSlug(stored)) return;
+  const base = slugBaseFor(collection, slugTitleOf(collection, data));
+  const generated = data.slugMode !== "manual" && (
+    !incoming || isPlaceholderSlug(incoming) || incoming === base ||
+    (editable && previousData && incoming === stored && usesAutomaticSlug(
+      previousData, slugTitleOf(collection, previousData), collection === "tours" ? "tour" : "article",
+    ))
   );
-  const derive = () => slugBaseFor(collection, slugTitleOf(collection, data));
-  const base = derive();
-  // A slug that still matches the title is generated, not an editorial
-  // decision: a collision gets `-2` instead of a hard error.
-  const generated =
-    !incoming ||
-    isPlaceholderSlug(incoming) ||
-    (base !== "" && incoming === base);
-  const resolveSlug = () => {
-    if (generated) {
-      if (base) data.slug = uniqueSlug(base, taken);
-      return;
-    }
-    if (taken.has(incoming)) {
-      throw new Error("Slug/đường dẫn đã tồn tại");
-    }
-    data.slug = incoming;
-  };
-
-  if (!previousData || isPlaceholderSlug(stored)) resolveSlug();
-
+  const taken = reservedSlugs(collection, data.id);
+  if (generated && base) {
+    // Keep a previously allocated numeric suffix while its title is unchanged.
+    data.slug = previousData && incoming === stored &&
+      slugTitleOf(collection, previousData) === slugTitleOf(collection, data) &&
+      (stored === base || /^\d+$/.test(stored.slice(base.length + 1)) && stored.startsWith(`${base}-`)) &&
+      !taken.has(stored) ? stored : uniqueSlug(base, taken);
+  } else if (taken.has(incoming)) {
+    throw new z.ZodError([{ code: "custom", path: ["slug"], message: "Slug/đường dẫn đã tồn tại hoặc được dùng làm link chuyển hướng." }]);
+  }
+  if (editable) data.slugMode = generated ? "auto" : "manual";
   if (collection === "categories") {
     const storedPath = String(previousData?.path ?? "");
     const incomingPath = String(data.path ?? "");
-    const autoPath = !previousData || storedPath === `/danh-muc/${stored}`;
-    // Keep the auto-generated `/danh-muc/<slug>` path in sync; a hand-written
-    // category path is an editorial decision and stays untouched.
-    if (
-      autoPath &&
-      (!previousData ||
-        incomingPath === storedPath ||
-        incomingPath === `/danh-muc/${stored}`)
-    )
+    if ((!previousData || storedPath === `/danh-muc/${stored}`) &&
+      (!previousData || incomingPath === storedPath || incomingPath === `/danh-muc/${stored}`))
       data.path = `/danh-muc/${String(data.slug ?? "")}`;
   }
+}
+
+/** Resolve current draft/live identity without rewriting historical bookings or leads. */
+export function tourRecordForSlug(slug: string): CmsRecord | undefined {
+  seed();
+  const target = redirectTarget(`/tour/${slug}`);
+  const canonical = target?.startsWith("/tour/") ? target.slice(6) : slug;
+  const row = db().prepare(`SELECT collection,id,data,state,revision,updated_at FROM records
+    WHERE collection='tours' AND state!='deleted' AND (
+      json_extract(data,'$.slug') IN (?,?) OR json_extract(published,'$.slug') IN (?,?)
+      OR json_extract(data,'$._publishedSlug') IN (?,?)
+    ) LIMIT 1`).get(slug, canonical, slug, canonical, slug, canonical) as (Omit<CmsRecord, "data"> & { data: string }) | undefined;
+  return row ? { ...row, data: JSON.parse(row.data) as Record<string, unknown> } : undefined;
 }
 
 /**
@@ -1152,84 +1282,60 @@ function normalizePublicSlug(
  * "tour liên quan" lists and the home-page pin list. Both accept slugs, so a
  * stale value would silently drop the tour from those sections.
  */
-function applyTourSlugReferences(renames: Map<string, string>): number {
-  if (renames.size === 0) return 0;
-  const now = new Date().toISOString();
-  let changed = 0;
-  const update = db().prepare(
-    "UPDATE records SET data=?, published=?, revision=revision+1, updated_at=? WHERE collection=? AND id=?",
-  );
-  const rewrite = (value: unknown): string[] | null => {
-    if (!Array.isArray(value)) return null;
-    let touched = false;
-    const next = value.map((entry) => {
-      const mapped = renames.get(String(entry));
-      if (mapped && mapped !== entry) touched = true;
-      return mapped ?? entry;
-    });
-    return touched ? (next as string[]) : null;
+function applyTourSlugReferences(
+  draftRenames: Map<string, string>,
+  liveRenames = draftRenames,
+): number {
+  if (!draftRenames.size && !liveRenames.size) return 0;
+  const rows = db().prepare(
+    "SELECT collection,id,data,published FROM records WHERE collection IN ('articles','landing','promotions') AND state!='deleted'",
+  ).all() as { collection: string; id: string; data: string; published: string | null }[];
+  const rewrite = (snapshot: Record<string, unknown> | null, collection: string, renames: Map<string, string>) => {
+    if (!snapshot) return false;
+    let changed = false;
+    const field = (parent: Record<string, unknown>, key: string) => {
+      if (!Array.isArray(parent[key])) return;
+      parent[key] = parent[key].map((value) => {
+        const next = renames.get(String(value));
+        if (next && next !== value) changed = true;
+        return next ?? value;
+      });
+    };
+    if (collection === "articles") field(snapshot, "relatedTourSlugs");
+    if (collection === "promotions") field(snapshot, "tours");
+    if (collection === "landing" && snapshot.featured && typeof snapshot.featured === "object") {
+      const featured = snapshot.featured as Record<string, unknown>;
+      field(featured, "tourIds");
+      const scopes = featured.scopes;
+      if (scopes && typeof scopes === "object") {
+        for (const scope of Object.values(scopes)) {
+          if (scope && typeof scope === "object") field(scope as Record<string, unknown>, "tourIds");
+        }
+      }
+    }
+    return changed;
   };
-
-  const articleRows = db()
-    .prepare("SELECT id,data,published FROM records WHERE collection='articles'")
-    .all() as { id: string; data: string; published: string | null }[];
-  for (const row of articleRows) {
+  const update = db().prepare(
+    "UPDATE records SET data=?,published=?,revision=revision+1,updated_at=? WHERE collection=? AND id=?",
+  );
+  let changed = 0;
+  for (const row of rows) {
     const data = JSON.parse(row.data) as Record<string, unknown>;
-    const published = row.published
-      ? (JSON.parse(row.published) as Record<string, unknown>)
-      : null;
-    const nextData = rewrite(data.relatedTourSlugs);
-    const nextPublished = published
-      ? rewrite(published.relatedTourSlugs)
-      : null;
-    if (!nextData && !nextPublished) continue;
-    if (nextData) data.relatedTourSlugs = nextData;
-    if (published && nextPublished) published.relatedTourSlugs = nextPublished;
-    update.run(
-      JSON.stringify(data),
-      published ? JSON.stringify(published) : null,
-      now,
-      "articles",
-      row.id,
-    );
+    const live = row.published ? JSON.parse(row.published) as Record<string, unknown> : null;
+    const draftChanged = rewrite(data, row.collection, draftRenames);
+    const liveChanged = rewrite(live, row.collection, liveRenames);
+    if (!draftChanged && !liveChanged) continue;
+    update.run(JSON.stringify(data), live ? JSON.stringify(live) : null,
+      new Date().toISOString(), row.collection, row.id);
     changed += 1;
   }
-
-  const landingRows = db()
-    .prepare("SELECT id,data,published FROM records WHERE collection='landing'")
-    .all() as { id: string; data: string; published: string | null }[];
-  for (const row of landingRows) {
-    const data = JSON.parse(row.data) as Record<string, unknown>;
-    const published = row.published
-      ? (JSON.parse(row.published) as Record<string, unknown>)
-      : null;
-    const nextData = rewrite(
-      (data.featured as Record<string, unknown> | undefined)?.tourIds,
-    );
-    const nextPublished = published
-      ? rewrite(
-          (published.featured as Record<string, unknown> | undefined)?.tourIds,
-        )
-      : null;
-    if (!nextData && !nextPublished) continue;
-    if (nextData)
-      data.featured = {
-        ...(data.featured as Record<string, unknown> | undefined),
-        tourIds: nextData,
-      };
-    if (published && nextPublished)
-      published.featured = {
-        ...(published.featured as Record<string, unknown> | undefined),
-        tourIds: nextPublished,
-      };
-    update.run(
-      JSON.stringify(data),
-      published ? JSON.stringify(published) : null,
-      now,
-      "landing",
-      row.id,
-    );
-    changed += 1;
+  for (const [from, to] of liveRenames) {
+    // A row already using the destination slug is the same active relation.
+    db().prepare(`DELETE FROM hotel_tour_links AS old WHERE tour_slug=? AND EXISTS (
+      SELECT 1 FROM hotel_tour_links AS current WHERE current.hotel_id=old.hotel_id
+        AND current.room_id=old.room_id AND current.tour_slug=?
+    )`).run(from, to);
+    db().prepare("UPDATE hotel_tour_links SET tour_slug=? WHERE tour_slug=?").run(to, from);
   }
   return changed;
 }
@@ -1263,6 +1369,7 @@ function saveRecord(
       normalized = {
         ...hotel,
         slug: custom || slugify(hotel.name) || slugify(hotel.id),
+        slugMode: hotel.slugMode ?? (custom ? "manual" : "auto"),
       };
     }
   }
@@ -1340,13 +1447,18 @@ function saveRecord(
           throw new Error("Không đổi cách chọn hoặc số suất sau khi chiến dịch đã có đăng ký.");
       }
     }
-    // Studio placeholders (`noi-dung-…`) may be replaced by a readable slug
-    // derived from the title; a real, already-saved slug stays immutable.
-    if (collection !== "hotels") normalizePublicSlug(
+    // The server owns automatic slugs; explicit manual choices remain stable.
+    normalizePublicSlug(
       collection,
       data as Record<string, unknown>,
       previousData,
     );
+    if (isEditableSlugCollection(collection)) {
+      const lastPublished = previous?.published
+        ? JSON.parse(previous.published).slug : previousData?._publishedSlug;
+      const slug = action === "publish" ? data.slug : lastPublished;
+      if (slug) (data as Record<string, unknown>)._publishedSlug = slug;
+    }
     inspect(data);
     if ((previous?.revision ?? 0) !== revision)
       throw new Error("Nội dung đã thay đổi. Tải lại trước khi lưu.");
@@ -1357,7 +1469,7 @@ function saveRecord(
       const pathChanged = previousData.path !== data.path;
       const placeholder = isPlaceholderSlug(previousData.slug);
       if (
-        (slugChanged && collection !== "hotels" && !(isPublicSlugCollection(collection) && placeholder)) ||
+        (slugChanged && !isEditableSlugCollection(collection) && !(isPublicSlugCollection(collection) && placeholder)) ||
         (pathChanged && !(collection === "categories" && placeholder))
       )
         throw new Error(
@@ -1454,9 +1566,7 @@ function saveRecord(
         article.destinationIds.some((id) => !present("destinations", id)) ||
         article.relatedTourSlugs.some(
           (slug) =>
-            !list("tours").some(
-              (r) => r.data.slug === slug && r.state !== "deleted",
-            ),
+            !tourRecordForSlug(slug),
         )
       )
         throw new Error("Tour/điểm đến liên quan không tồn tại");
@@ -1523,7 +1633,7 @@ function saveRecord(
       list("articles").some(
         (row) =>
           row.state !== "deleted" &&
-          (row.data.relatedTourSlugs as string[]).includes(data.slug ?? ""),
+          (row.data.relatedTourSlugs as string[]).some((slug) => tourRecordForSlug(slug)?.id === data.id),
       )
     )
       throw new Error(
@@ -1567,32 +1677,22 @@ function saveRecord(
         "INSERT INTO records(collection,id,data,published,state,revision,updated_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(collection,id) DO UPDATE SET data=excluded.data,published=excluded.published,state=excluded.state,revision=excluded.revision,updated_at=excluded.updated_at",
       )
       .run(collection, data.id, json, publicValue, state, revision + 1, now);
-    if (collection === "hotels" && action === "publish") {
+    if (isPublicSlugCollection(collection) && action === "publish") {
       const newPath = publicPathFor(collection, data);
+      const oldLive = previous?.published
+        ? JSON.parse(previous.published) as Record<string, unknown>
+        : previousData?._publishedSlug ? { slug: previousData._publishedSlug } : null;
+      const oldPath = oldLive ? publicPathFor(collection, oldLive) : null;
       if (newPath) {
         db().prepare("DELETE FROM content_redirects WHERE from_path=?").run(newPath);
-        const oldPath = previous?.published
-          ? publicPathFor(collection, JSON.parse(previous.published))
-          : null;
         if (oldPath && oldPath !== newPath) {
           db().prepare("UPDATE content_redirects SET to_path=? WHERE to_path=?").run(newPath, oldPath);
           rememberRedirect(oldPath, newPath);
+          if (collection === "tours")
+            applyTourSlugReferences(new Map([[String(oldLive!.slug), String(data.slug)]]));
+          if (collection === "hotels")
+            applyHotelSlugReferences(new Map([[String(oldLive!.slug), data.id]]));
         }
-      }
-    } else if (collection !== "hotels" && previousData) {
-      const oldSlug = String(previousData.slug ?? "");
-      const newSlug = String((data as Record<string, unknown>).slug ?? "");
-      if (oldSlug && newSlug && oldSlug !== newSlug) {
-        const oldPath = publicPathFor(collection, previousData);
-        const newPath = publicPathFor(
-          collection,
-          data as Record<string, unknown>,
-        );
-        if (oldPath && newPath) rememberRedirect(oldPath, newPath);
-        // A renamed tour is still the same tour: follow its slug in article
-        // "tour liên quan" lists and the home-page pin list.
-        if (collection === "tours")
-          applyTourSlugReferences(new Map([[oldSlug, newSlug]]));
       }
     }
     const auditSummary = summarizeAuditChanges(
@@ -1616,7 +1716,7 @@ function saveRecord(
         changes: auditSummary.changes,
       },
     });
-    return { id: data.id, revision: revision + 1, ...(collection === "hotels" ? { slug: data.slug } : {}) };
+    return { id: data.id, revision: revision + 1, ...(isEditableSlugCollection(collection) ? { slug: data.slug } : {}) };
   })();
 }
 /** One atomic edit of the home introduction and its shared category cards. */

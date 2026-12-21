@@ -36,7 +36,7 @@ export type ItineraryDay = z.infer<typeof itineraryDaySchema>;
  */
 export const tourSchema = z.object({
   id: z.string().regex(/^tour_[a-z0-9_]+$/),
-  /** Stable slug used by `/tour/[slug]`. Changing it breaks links + SEO. */
+  /** Public slug used by `/tour/[slug]`; the CMS preserves old URLs when renamed. */
   slug: z.string().regex(/^[a-z0-9-]+$/),
   title: z.string().min(1),
   /** One-sentence promise shown on tour cards. */

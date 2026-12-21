@@ -30,12 +30,9 @@ export async function generateMetadata({
   const locale = await resolveLocaleFromParams(params);
   // 404 during metadata resolution — before the PPR shell streams. A `notFound()`
   // reached while streaming degrades to a soft 404 (HTTP 200 + noindex).
-  if (!getTourBySlug(slug, locale)) {
-    // A renamed tour keeps its old URL alive with a permanent redirect.
-    const target = contentRedirect(`/tour/${slug}`);
-    if (target) permanentRedirect(localizePath(locale, target));
-    notFound();
-  }
+  const target = contentRedirect(`/tour/${slug}`);
+  if (target) permanentRedirect(localizePath(locale, target));
+  if (!getTourBySlug(slug, locale)) notFound();
   return buildTourMetadata(slug, locale);
 }
 
@@ -44,9 +41,7 @@ export default async function TourDetailPage({
 }: PageProps<"/[locale]/tour/[slug]">) {
   const { slug } = await params;
   const locale = await resolveLocaleFromParams(params);
-  if (!getTourBySlug(slug, locale)) {
-    const target = contentRedirect(`/tour/${slug}`);
-    if (target) permanentRedirect(localizePath(locale, target));
-  }
+  const target = contentRedirect(`/tour/${slug}`);
+  if (target) permanentRedirect(localizePath(locale, target));
   return <TourDetailView slug={slug} locale={locale} />;
 }

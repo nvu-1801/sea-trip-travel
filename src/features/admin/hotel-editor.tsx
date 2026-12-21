@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { MAX_ROOM_IMAGES, type HotelRoom } from "@/domain/hotel-room";
-import { slugFollowsTitle } from "@/lib/public-slug";
+import { usesAutomaticSlug } from "@/lib/public-slug";
 import { slugify } from "@/lib/slugify";
 import { LODGING_TYPES, LODGING_LABELS } from "@/domain/hotel";
 import type { TourLink } from "@/server/hotels/store";
@@ -93,10 +93,6 @@ export function HotelEditor({
       ? slugify(text(hotel.data.name))
       : hotel.data.slug,
   }));
-  const [autoSlug, setAutoSlug] = useState(() =>
-    hotel.data.slug === "khach-san-moi" ||
-    slugFollowsTitle(hotel.data.slug, hotel.data.name),
-  );
   const [revision, setRevision] = useState(hotel.revision);
   const [busy, setBusy] = useState(false);
   const [issues, setIssues] = useState<Record<string, string>>({});
@@ -326,23 +322,37 @@ export function HotelEditor({
                 onChange={(event) => {
                   const name = event.target.value;
                   set("name", name);
-                  if (autoSlug) set("slug", slugify(name));
+                  if (usesAutomaticSlug(draft, draft.name) || draft.slug === "khach-san-moi") {
+                    set("slug", slugify(name));
+                    set("slugMode", "auto");
+                  }
                 }}
               />
             </Field>
-            <Field
-              label="Slug" error={fieldIssue(issues, "slug")}
-              hint="Tự tạo từ tên khách sạn. Bạn có thể sửa hoặc để trống để dùng lại tên."
-            >
-              <input
-                value={text(draft.slug)}
-                maxLength={80}
-                onChange={(event) => {
-                  setAutoSlug(!event.target.value.trim());
-                  set("slug", event.target.value);
-                }}
-              />
-            </Field>
+            <div>
+              <Field
+                label="Slug" error={fieldIssue(issues, "slug")}
+                hint="Tự tạo từ tên khách sạn. Bạn có thể sửa hoặc để trống để dùng lại tên."
+              >
+                <input
+                  name="slug"
+                  value={text(draft.slug)}
+                  maxLength={80}
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  onChange={(event) => {
+                    set("slugMode", event.target.value.trim() ? "manual" : "auto");
+                    set("slug", event.target.value);
+                  }}
+                />
+              </Field>
+              <button type="button" onClick={() => setDraft((current) => ({
+                ...current, slug: slugify(text(current.name)), slugMode: "auto",
+              }))}>
+                Tạo từ tiêu đề
+              </button>
+            </div>
             <Field label="Tỉnh / thành" error={fieldIssue(issues, "province")}>
               <input
                 value={text(draft.province)}

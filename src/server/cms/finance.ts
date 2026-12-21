@@ -1,7 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { db, transaction, audit, type AuditContext } from "./db";
-import { list } from "./store";
+import { tourRecordForSlug } from "./store";
 import {
   type BookingCreateInput,
   type BookingStatus,
@@ -181,9 +181,7 @@ function assertPeriod(from: string, to: string) {
 }
 
 function tourSnapshot(slug: string, title: string) {
-  const row = list("tours").find(
-    (item) => item.state !== "deleted" && String(item.data.slug ?? "") === slug,
-  );
+  const row = tourRecordForSlug(slug);
   if (!row) throw new Error("Tour không tồn tại hoặc đã bị xóa");
   return {
     slug,

@@ -1,4 +1,5 @@
 import { published } from "@/server/cms/store";
+import { contentRedirect } from "./redirects";
 import { tours as seed_tours } from "@/content";
 const current_tours = () => published("tours", seed_tours);
 import { landingSections } from "@/server/cms/store";
@@ -23,7 +24,12 @@ import {
  */
 
 export function getTourBySlug(slug: string, locale: Locale): Tour | undefined {
-  const tour = current_tours().find((candidate) => candidate.slug === slug);
+  const all = current_tours();
+  const direct = all.find((candidate) => candidate.slug === slug);
+  if (direct) return resolveTour(direct, locale);
+  const target = contentRedirect(`/tour/${slug}`);
+  const canonical = target?.startsWith("/tour/") ? target.slice(6) : null;
+  const tour = canonical ? all.find((candidate) => candidate.slug === canonical) : undefined;
   return tour ? resolveTour(tour, locale) : undefined;
 }
 

@@ -32,8 +32,7 @@ import {
 } from "@/domain/tour-rules";
 import { discountPercent } from "@/lib/tour-price";
 import {
-  isPlaceholderSlug,
-  slugFollowsTitle,
+  usesAutomaticSlug,
   tourSlugFromTitle,
 } from "@/lib/public-slug";
 
@@ -124,8 +123,6 @@ export const TourEditor = forwardRef<
     references?: ReferenceOptions;
     onUploadImage?: (file: File) => Promise<UploadedImage>;
     onNavigateTab?: (tab: "messages" | "settings") => void;
-    /** Slug/id are locked once the record has a saved revision. */
-    locked?: boolean;
   }
 >(function TourEditor(
   {
@@ -134,7 +131,6 @@ export const TourEditor = forwardRef<
     references = {},
     onUploadImage,
     onNavigateTab,
-    locked = false,
   },
   ref,
 ) {
@@ -230,17 +226,13 @@ export const TourEditor = forwardRef<
 
   const update = (patch: AdminRecord) => onChange({ ...data, ...patch });
 
-  /**
-   * New tours start with a `noi-dung-…` placeholder. While that placeholder is
-   * still in place, the public URL follows the title the owner types, so the
-   * slug field already reads `/tour/quy-nhon-phu-yen-ghenh-da-dia-1-ngay`.
-   * A slug the owner edited by hand is never overwritten.
-   */
+  /** Follow the title until the owner explicitly chooses a manual slug. */
   const updateTitle = (next: string) => {
     const patch: AdminRecord = { title: next };
-    if (!locked && slugFollowsTitle(data.slug, title, "tour")) {
+    if (usesAutomaticSlug(data, title, "tour")) {
       const derived = tourSlugFromTitle(next);
       if (derived) patch.slug = derived;
+      patch.slugMode = "auto";
     }
     update(patch);
   };
@@ -636,11 +628,6 @@ export const TourEditor = forwardRef<
               value={title}
               required
               error={showError("title")}
-              hint={
-                textOf(data.slug)
-                  ? `Đường dẫn công khai: /tour/${textOf(data.slug)}`
-                  : undefined
-              }
               onBlur={() => markTouched("title")}
               onChange={(next) => updateTitle(next)}
             />
@@ -657,6 +644,40 @@ export const TourEditor = forwardRef<
                 onChange(nextValue);
               }}
             />
+          </div>
+          <div className={`adm-field${showError("slug") ? " adm-field--invalid" : ""}`}>
+            <label htmlFor="tour-field-slug">Slug (đường dẫn)</label>
+            <div className="adm-slug-row">
+              <input
+                id="tour-field-slug"
+                name="slug"
+                value={textOf(data.slug)}
+                pattern="[a-z0-9-]+"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                aria-invalid={showError("slug") ? true : undefined}
+                aria-describedby="tour-slug-hint tour-slug-preview"
+                onBlur={() => markTouched("slug")}
+                onChange={(event) => update({ slug: event.target.value, slugMode: "manual" })}
+              />
+              <button type="button" onClick={() => update({
+                slug: tourSlugFromTitle(title) || textOf(data.slug),
+                slugMode: "auto",
+              })}>
+                Tạo từ tiêu đề
+              </button>
+            </div>
+            <small className="adm-hint" id="tour-slug-hint">
+              {usesAutomaticSlug(data, title, "tour")
+                ? "Tự cập nhật theo tiêu đề. Bạn có thể nhập slug riêng."
+                : "Giữ slug bạn nhập khi đổi tiêu đề. Bấm “Tạo từ tiêu đề” để đồng bộ lại."}
+              {" "}Link cũ tự chuyển sang link mới sau khi xuất bản.
+            </small>
+            <small className="adm-hint" id="tour-slug-preview">
+              Đường dẫn công khai: <code>/tour/{textOf(data.slug) || "…"}</code>
+            </small>
+            {showError("slug") ? <p className="adm-field-error" role="alert">{showError("slug")}</p> : null}
           </div>
           <TextField
             path="summary"
@@ -1895,53 +1916,6 @@ export const TourEditor = forwardRef<
                 viết. Không sửa sau khi tạo.
               </small>
             </div>
-            <div
-              className={`adm-field${showError("slug") ? " adm-field--invalid" : ""}`}
-            >
-              <label htmlFor="tour-field-slug">Slug (đường dẫn)</label>
-              {locked ? (
-                <input
-                  id="tour-field-slug"
-                  value={textOf(data.slug)}
-                  readOnly
-                  disabled
-                />
-              ) : (
-                <div className="adm-slug-row">
-                  <input
-                    id="tour-field-slug"
-                    value={textOf(data.slug)}
-                    pattern="[a-z0-9-]+"
-                    aria-invalid={showError("slug") ? true : undefined}
-                    onChange={(event) => update({ slug: event.target.value })}
-                  />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      update({ slug: tourSlugFromTitle(title) || "tour-moi" })
-                    }
-                  >
-                    Tạo từ tiêu đề
-                  </button>
-                </div>
-              )}
-              <small className="adm-hint">
-                {locked
-                  ? "Đã khóa sau lần lưu đầu để bảo toàn liên kết đã phát hành."
-                  : isPlaceholderSlug(data.slug)
-                    ? "Slug tạm: hệ thống sẽ tự đổi theo tên tour khi lưu. Có thể sửa tay trước khi lưu."
-                    : "Chỉ chữ thường, số và dấu gạch ngang. Kiểm tra trước khi lưu lần đầu."}
-              </small>
-              <small className="adm-hint">
-                Đường dẫn công khai:{" "}
-                <code>/tour/{textOf(data.slug) || "..."}</code>
-              </small>
-              {showError("slug") ? (
-                <p className="adm-field-error" role="alert">
-                  {showError("slug")}
-                </p>
-              ) : null}
-            </div>
           </div>
           <dl className="adm-tour-meta">
             <div>
@@ -1950,8 +1924,7 @@ export const TourEditor = forwardRef<
             </div>
           </dl>
           <p className="adm-hint">
-            Ngày cập nhật do hệ thống tự ghi khi lưu. Slug tự tạo từ tên tour;
-            slug tạm còn sửa được, slug đã phát hành thì khóa.
+            Ngày cập nhật do hệ thống tự ghi khi lưu. Chỉnh slug trong phần Thông tin chung.
           </p>
           {stringsOf(data.sourceDocuments).length > 0 ? (
             <div className="adm-field">

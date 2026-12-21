@@ -3,9 +3,7 @@ import { slugify } from "./slugify";
 /**
  * Slugs the Studio used to invent for every new record (`noi-dung-1697cdc7`).
  *
- * They are placeholders, not editorial decisions, so they are the one kind of
- * slug the CMS is still allowed to rewrite — and the repair migration uses this
- * test to find rows that were created before readable slugs existed.
+ * They are placeholders, not editorial decisions; migrations replace them.
  */
 const PLACEHOLDER_SLUG = /^noi-dung(?:-[a-z0-9]+)?$/;
 
@@ -38,18 +36,12 @@ export function slugFromTitle(title: unknown, maxLength = 80): string {
 
 /**
  * Tour slugs read like the programme they sell:
- * "Tour Ninh Bình – Tràng An 2N1Đ" → "ninh-binh-trang-an-2-ngay-1-dem".
- *
- * The leading "Tour" is redundant inside `/tour/`, and the 2N1Đ shorthand is
- * expanded because customers and search engines read "2 ngày 1 đêm" far better
- * than "2n1d".
+ * "Tour Ninh Bình – Tràng An 2N1Đ" → "tour-ninh-binh-trang-an-2-ngay-1-dem".
  */
 export function tourSlugFromTitle(title: unknown, maxLength = 80): string {
   const text = typeof title === "string" ? title.trim() : "";
   if (!text || UNNAMED_TITLES.has(text.toLowerCase())) return "";
-  const expanded = text
-    .replace(/(\d+)\s*n\s*(\d+)\s*[đd]/gi, "$1 ngày $2 đêm")
-    .replace(/^\s*(?:tour|chương trình tour)\s+/i, "");
+  const expanded = text.replace(/(\d+)\s*n\s*(\d+)\s*[đd]/gi, "$1 ngày $2 đêm");
   return slugify(expanded, maxLength);
 }
 
@@ -57,7 +49,7 @@ export function tourSlugFromTitle(title: unknown, maxLength = 80): string {
  * True while a slug is still being generated from the title: either the Studio
  * placeholder, or the slug derived from the previous title. Editors use this to
  * keep the URL field following the title as the owner types, and stop as soon
- * as the slug becomes a real decision (typed by hand or saved).
+ * as the slug becomes a real decision (typed by hand).
  */
 export function slugFollowsTitle(
   slug: unknown,
@@ -71,6 +63,16 @@ export function slugFollowsTitle(
       ? tourSlugFromTitle(previousTitle)
       : slugFromTitle(previousTitle);
   return derived !== "" && current === derived;
+}
+
+/** Persist the editor's choice, even when a manual slug happens to match its title. */
+export function usesAutomaticSlug(
+  data: { slug?: unknown; slugMode?: unknown },
+  title: unknown,
+  kind: "tour" | "article" = "article",
+): boolean {
+  if (data.slugMode === "manual") return false;
+  return data.slugMode === "auto" || slugFollowsTitle(data.slug, title, kind);
 }
 
 /**

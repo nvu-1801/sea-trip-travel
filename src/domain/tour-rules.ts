@@ -57,6 +57,7 @@ export const TOUR_SECTION_LABELS: Record<TourSectionKey, string> = {
 const FIELDS_BY_SECTION: Record<TourSectionKey, readonly string[]> = {
   general: [
     "title",
+    "slug",
     "summary",
     "tourCode",
     "badge",
@@ -79,7 +80,7 @@ const FIELDS_BY_SECTION: Record<TourSectionKey, readonly string[]> = {
   seo: ["seo"],
   translations: ["_en", "_enReviewed"],
   consult: [],
-  advanced: ["id", "slug", "updatedAt", "sourceDocuments"],
+  advanced: ["id", "updatedAt", "sourceDocuments"],
 };
 
 export function sectionOfTourPath(

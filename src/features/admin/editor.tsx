@@ -1,6 +1,7 @@
 "use client";
 import { useId } from "react";
 import { isMultilineField } from "@/lib/multiline";
+import { slugFromTitle } from "@/lib/public-slug";
 import { isRichTextField, richVariantFor } from "@/lib/rich-text/fields";
 import { RichTextEditor } from "./rich-text/rich-text-editor";
 import { AdmMultiSelect, AdmSelect } from "./ui-select";
@@ -227,8 +228,7 @@ export function Editor({
   name?: string;
   locked?: boolean;
   /**
-   * A Studio placeholder slug (`noi-dung-…`) may still be renamed even though
-   * the record already has a saved revision; id and updatedAt stay locked.
+   * Allow slug edits independently of the stable id and updatedAt fields.
    */
   slugEditable?: boolean;
   references?: ReferenceOptions;
@@ -476,6 +476,7 @@ export function Editor({
         {Object.entries(value)
           .filter(
             ([key]) =>
+              key !== "slugMode" && key !== "_publishedSlug" &&
               !(
                 key === "type" &&
                 typeof value.type === "string" &&
@@ -488,7 +489,22 @@ export function Editor({
               id={name === "" ? `record-field-${key}` : undefined}
               className={name === "" ? "adm-record-field-anchor" : undefined}
             >
-              {typeof child === "object" && child !== null &&
+              {key === "slug" && slugEditable && typeof value.title === "string" ? (
+                <div className="adm-field">
+                  <label htmlFor={`${id}-slug`}>Slug (đường dẫn)</label>
+                  <div className="adm-slug-row">
+                    <input id={`${id}-slug`} name="slug" value={String(child ?? "")}
+                      autoComplete="off" autoCapitalize="none" spellCheck={false}
+                      pattern="[a-z0-9-]+"
+                      onChange={(event) => onChange({ ...value, slug: event.target.value, slugMode: "manual" })}
+                    />
+                    <button type="button" onClick={() => onChange({
+                      ...value, slug: slugFromTitle(value.title) || child, slugMode: "auto",
+                    })}>Tạo từ tiêu đề</button>
+                  </div>
+                  <small className="adm-hint">Link cũ tự chuyển sang link mới sau khi xuất bản.</small>
+                </div>
+              ) : typeof child === "object" && child !== null &&
               (key === "images" || key === "image" || key === "cover" ||
                 (!Array.isArray(child) && "alt" in child)) ? (
                 <fieldset className="adm-image-group">
